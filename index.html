@@ -19,7 +19,7 @@
     header { background: #1b4f8f; color: white; padding: 10px 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); z-index: 10; display: flex; flex-direction: column; gap: 8px; }
     .header-top { display: flex; justify-content: space-between; align-items: center; }
     .header-top h1 { font-size: 16px; font-weight: 600; }
-    .name-input { border: none; border-radius: 4px; padding: 4px 8px; font-size: 13px; outline: none; width: 100px; }
+    .name-input { border: none; border-radius: 4px; padding: 4px 8px; font-size: 13px; outline: none; width: 110px; }
     
     .role-scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
     .role-scroll::-webkit-scrollbar { display: none; }
@@ -38,7 +38,11 @@
     .bubble { padding: 10px 14px; border-radius: 12px; font-size: 15px; line-height: 1.5; position: relative; word-wrap: break-word; }
     .msg.system .bubble { background: white; border: 1px solid #e1e8f0; border-top-left-radius: 2px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
     .msg.user .bubble { background: #1b4f8f; color: white; border-top-right-radius: 2px; box-shadow: 0 1px 3px rgba(27,79,143,0.2); }
-    .hint { font-size: 12px; color: #d9453b; margin-top: 6px; border-top: 1px dashed #eee; padding-top: 6px; }
+    
+    /* 参考答案气泡样式 */
+    .msg.answer { align-self: flex-start; max-width: 95%; margin-top: -5px; }
+    .msg.answer .bubble { background: #fff8e6; border: 1px dashed #f2b53a; color: #7a5600; font-size: 13px; padding: 6px 12px; border-radius: 8px; }
+    .msg.answer .bubble b { color: #0a6b45; }
 
     /* 底部输入区 */
     footer { background: white; padding: 10px 15px 15px; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); z-index: 10; padding-bottom: max(15px, env(safe-area-inset-bottom)); }
@@ -127,7 +131,7 @@
     let chatHistory = [];
     let isFinished = false;
     let currentRoleData = null;
-    let isTalking = false; // 是否正在对话中
+    let isTalking = false; 
 
     const chatBox = document.getElementById('chatContainer');
     const inputEl = document.getElementById('userInput');
@@ -149,7 +153,7 @@
         }
     }
 
-    // 尝试切换角色（拦截中途放弃）
+    // 切换角色
     function trySwitchRole(key, btn) {
         if (isTalking) {
             alert("当前对话尚未完成！\n为了保证学情记录完整，请先完成当前角色的所有对话。");
@@ -163,7 +167,6 @@
             return;
         }
 
-        // 开始新对话
         currentRoleKey = key;
         currentRoleData = DIALOGUES[key];
         scriptIndex = 0;
@@ -178,7 +181,6 @@
         inputArea.style.display = 'flex';
         finishArea.style.display = 'none';
         
-        // 锁住其他角色按钮
         document.querySelectorAll('.role-btn').forEach(b => {
             b.classList.add('locked');
             b.classList.remove('active');
@@ -186,25 +188,24 @@
         btn.classList.remove('locked');
         btn.classList.add('active');
 
-        // 请求麦克风权限
-        requestMicPermission();
+        // 初始化语音并保持权限
+        ensureMicStream();
         
         // 播放第一句
         playNextAI();
     }
 
-    // 播放下一句 AI 的话
+    // 播放下一句 AI 的话 (不再显示提示)
     function playNextAI() {
         if (isFinished) return;
         
         let step = currentRoleData.script[scriptIndex];
         if (!step) return;
 
-        addMessage('system', currentRoleData.avatar, step.ai, step.hint);
+        addMessage('system', currentRoleData.avatar, step.ai);
         chatHistory.push({ speaker: currentRoleData.name, text: step.ai });
 
         if (step.isEnd) {
-            // 结束
             isFinished = true;
             isTalking = false;
             inputEl.disabled = true;
@@ -212,7 +213,6 @@
             inputArea.style.display = 'none';
             finishArea.style.display = 'block';
             
-            // 解锁角色按钮
             document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('locked'));
             return;
         }
@@ -226,47 +226,52 @@
         let text = inputEl.value.trim();
         if (!text) return;
 
-        addMessage('user', '🧑', text, '');
+        // 显示用户消息
+        addMessage('user', '🧑', text);
         chatHistory.push({ speaker: '学生', text: text });
 
         inputEl.value = '';
-        inputEl.focus();
 
-        let sysMsgs = document.querySelectorAll('.msg.system');
-        if (sysMsgs.length > 0) {
-            let lastHint = sysMsgs[sysMsgs.length - 1].querySelector('.hint');
-            if (lastHint) lastHint.style.display = 'none';
+        // 显示参考答案
+        let currentStep = currentRoleData.script[scriptIndex];
+        if (currentStep.hint) {
+            addAnswerMsg(currentStep.hint);
         }
 
         setTimeout(() => {
             scriptIndex++;
             playNextAI();
-        }, 600);
+        }, 800); // 停顿一下让学生看答案
     }
 
-    // 添加消息到界面
-    function addMessage(type, avatar, text, hint) {
+    // 添加普通消息到界面
+    function addMessage(type, avatar, text) {
         let div = document.createElement('div');
         div.className = 'msg ' + type;
-        let hintHtml = hint ? `<div class="hint">💡 提示：${hint}</div>` : '';
-
         div.innerHTML = `
             <div class="avatar">${avatar}</div>
-            <div class="bubble">
-                ${text}
-                ${hintHtml}
-            </div>
+            <div class="bubble">${text}</div>
+        `;
+        chatBox.appendChild(div);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    // 添加参考答案气泡
+    function addAnswerMsg(hint) {
+        let div = document.createElement('div');
+        div.className = 'msg answer';
+        div.innerHTML = `
+            <div class="bubble">💡 参考答案：<b>${hint}</b></div>
         `;
         chatBox.appendChild(div);
         chatBox.scrollTop = chatBox.scrollHeight;
     }
 
     // ==========================================
-    // 学情记录生成与提交
+    // 学情记录生成
     // ==========================================
     function openSubmitModal() {
         let stuName = studentNameInput.value.trim();
-        
         let text = `==== 学情分析数据 ====\n`;
         text += `姓名：${stuName}\n`;
         text += `角色：${currentRoleData.name}\n`;
@@ -274,7 +279,7 @@
         text += `----------------------\n\n`;
         
         chatHistory.forEach(msg => {
-            // 过滤掉最后的“再见”那句不需要分析的话
+            // 过滤掉最后一句再见
             if (msg.text === currentRoleData.script[currentRoleData.script.length-1].ai) return;
             text += `${msg.speaker}:\n${msg.text}\n\n`;
         });
@@ -298,21 +303,25 @@
     }
 
     // ==========================================
-    // 语音录音功能
+    // 语音识别功能 (修复 Edge 识别失效)
     // ==========================================
     let recog = null;
     let isRecording = false;
+    let keepStream = null; // 关键：保持麦克风流，防止每次弹窗或权限失效
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
 
-    function requestMicPermission() {
+    // 获取麦克风权限并保持活跃
+    function ensureMicStream() {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+        
         navigator.mediaDevices.getUserMedia({ audio: true })
             .then(stream => {
-                stream.getTracks().forEach(t => t.stop());
+                keepStream = stream;
                 initSpeechRecognition();
             })
             .catch(err => {
-                initSpeechRecognition();
+                console.warn("麦克风权限获取失败:", err);
+                initSpeechRecognition(); 
             });
     }
 
@@ -341,7 +350,7 @@
         };
         recog.onerror = function(e) {
             if (e.error !== 'no-speech' && e.error !== 'aborted') {
-                alert("语音识别失败，建议直接打字输入。");
+                alert("语音识别失败：" + e.error + "\n请确保已允许麦克风权限，或直接用文字输入。");
             }
             isRecording = false;
             btnMic.classList.remove('recording');
@@ -352,14 +361,35 @@
     btnMic.onclick = () => {
         if (isFinished || !isTalking) return;
         if (!recog) return alert("当前环境不支持语音，请用文字输入。");
-        if (isRecording) recog.stop();
-        else try { recog.start(); } catch(e) {}
+        
+        if (isRecording) {
+            recog.stop();
+        } else {
+            try {
+                // 如果流被浏览器回收了，先重新获取
+                if (!keepStream || !keepStream.active) {
+                    ensureMicStream();
+                    setTimeout(() => { try { recog.start(); } catch(e){} }, 300);
+                } else {
+                    recog.start();
+                }
+            } catch(e) {
+                console.log(e);
+            }
+        }
     };
 
     inputEl.addEventListener('keypress', function(e) {
         if (e.key === 'Enter') sendAnswer();
     });
     btnSend.onclick = sendAnswer;
+
+    // 清理麦克风流
+    window.addEventListener('pagehide', () => {
+        if (keepStream) {
+            keepStream.getTracks().forEach(t => t.stop());
+        }
+    });
 
     initRoles();
 </script>
