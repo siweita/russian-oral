@@ -39,6 +39,10 @@
     .msg.system .bubble { background: white; border: 1px solid #e1e8f0; border-top-left-radius: 2px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
     .msg.user .bubble { background: #1b4f8f; color: white; border-top-right-radius: 2px; box-shadow: 0 1px 3px rgba(27,79,143,0.2); }
     
+    /* AI 发音按钮 */
+    .speak-btn { float: right; margin: -2px -4px 2px 8px; border: 1px solid #dbe4ee; background: #fff; border-radius: 6px; padding: 0 6px; font-size: 11px; line-height: 18px; cursor: pointer; color: #1b4f8f; font-family: inherit; }
+    .speak-btn:active { background: #e8f0fa; }
+
     /* 参考答案气泡样式 */
     .msg.answer { align-self: flex-start; max-width: 95%; margin-top: -5px; }
     .msg.answer .bubble { background: #fff8e6; border: 1px dashed #f2b53a; color: #7a5600; font-size: 13px; padding: 6px 12px; border-radius: 8px; }
@@ -73,7 +77,7 @@
 <div id="wxTip">
     <div class="arrow">↗️</div>
     <h2>请在浏览器中打开</h2>
-    <p>微信内置浏览器不支持麦克风录音。请点击右上角 <b>···</b>，选择 <b>“在浏览器打开”</b>（或“在Safari/Chrome中打开”），即可使用语音功能。</p>
+    <p>微信内置浏览器不支持麦克风和语音朗读。请点击右上角 <b>···</b>，选择 <b>“在浏览器打开”</b>（或“在Safari/Chrome中打开”），即可使用语音功能。</p>
 </div>
 
 <header>
@@ -119,8 +123,107 @@
     </div>
 </div>
 
-<script src="dialogues.js"></script>
 <script>
+    // ==========================================
+    // 角色与对话剧本 (内嵌，免去 js 文件加载失败的问题)
+    // ==========================================
+    var DIALOGUES = {
+      "ivan": {
+        name: "伊万 (出租车司机)",
+        avatar: "🚕",
+        script: [
+          {
+            ai: "Здравствуйте! Я таксист, меня зовут Иван Васильевич. Куда вам нужно ехать?",
+            hint: "去《Космос》宾馆。(В гостиницу «Космос»)"
+          },
+          {
+            ai: "Понятно. На улице снег, сейчас зима. Вам не холодно?",
+            hint: "不冷，我是加拿大人。(Нет, не холодно. Я канадец.)"
+          },
+          {
+            ai: "Иностранец? Не может быть! Откуда вы приехали?",
+            hint: "我来自加拿大。(Я из Канады.)"
+          },
+          {
+            ai: "Как вас зовут? И кто вы по профессии?",
+            hint: "我叫约翰。我是音乐家。(Меня зовут Джон. Я музыкант.)"
+          },
+          {
+            ai: "Отлично! Мы приехали. Дайте мне, пожалуйста, ваш телефон.",
+            hint: "这是我的名片，电话是 8-915-45563237。(Вот моя визитка. Мой телефон: 8-915-45563237.)"
+          },
+          {
+            ai: "Спасибо большое! До свидания!",
+            isEnd: true
+          }
+        ]
+      },
+      "anna": {
+        name: "安娜 (宾馆前台)",
+        avatar: "🏨",
+        script: [
+          {
+            ai: "Добро пожаловать в гостиницу «Космос»! Как вас зовут?",
+            hint: "我叫约翰·戴森。(Меня зовут Джон Дейсон.)"
+          },
+          {
+            ai: "Дайте мне, пожалуйста, ваш паспорт.",
+            hint: "这是我的护照。(Вот мой паспорт.)"
+          },
+          {
+            ai: "Откуда вы? Какая ваша страна?",
+            hint: "我来自加拿大。(Я из Канады.)"
+          },
+          {
+            ai: "Кто вы по профессии? И ваш номер телефона?",
+            hint: "我是音乐家，电话是 8-915-45563237。(Я музыкант. Мой телефон: 8-915-45563237.)"
+          },
+          {
+            ai: "Вот ваша анкета. Напишите имя, фамилию, страну и профессию.",
+            hint: "好的，谢谢。(Хорошо, спасибо.)"
+          },
+          {
+            ai: "Ваш номер 54, на 20-м этаже. Скажите, когда завтрак?",
+            hint: "早餐在早上 8 点，在楼下餐厅。(Завтрак в 8 часов утра в ресторане внизу.)"
+          },
+          {
+            ai: "Приятного отдыха! До свидания!",
+            isEnd: true
+          }
+        ]
+      },
+      "lev": {
+        name: "列夫 (邻客)",
+        avatar: "👴",
+        script: [
+          {
+            ai: "Здравствуйте! Кажется, мы будем соседи!",
+            hint: "您好！很高兴认识您。(Здравствуйте! Очень приятно.)"
+          },
+          {
+            ai: "Простите, это ваша ручка?",
+            hint: "不，不是我的笔。对不起。(Нет, это не моя ручка. Извините.)"
+          },
+          {
+            ai: "Ничего, ничего. Вы турист? Откуда вы приехали?",
+            hint: "是的，我是游客。我来自加拿大。(Да, я турист. Я приехал из Канады.)"
+          },
+          {
+            ai: "Вот мои фотографии: моя жена Виктория, дети. Вам интересно?",
+            hint: "是的，非常有趣！谢谢。(Да, очень интересно! Спасибо.)"
+          },
+          {
+            ai: "Мои родители украинцы. Моя родина — Украина, а столица — Киев.",
+            hint: "真有趣！谢谢您的分享。(Как интересно! Спасибо, что рассказали.)"
+          },
+          {
+            ai: "Отдыхайте! До встречи!",
+            isEnd: true
+          }
+        ]
+      }
+    };
+
     // 微信环境检测
     if (navigator.userAgent.toLowerCase().indexOf('micromessenger') !== -1) {
         document.getElementById('wxTip').style.display = 'block';
@@ -142,7 +245,42 @@
     const finishArea = document.getElementById('finishArea');
     const studentNameInput = document.getElementById('studentName');
 
-    // 初始化角色列表
+    // ==========================================
+    // 语音朗读 (TTS) 功能
+    // ==========================================
+    let audioUnlocked = false;
+
+    function unlockAudio() {
+        if (audioUnlocked) return;
+        if ('speechSynthesis' in window) {
+            let u = new SpeechSynthesisUtterance('');
+            u.volume = 0;
+            speechSynthesis.speak(u);
+            audioUnlocked = true;
+        }
+    }
+
+    function speak(text) {
+        if (!('speechSynthesis' in window) || !text) return;
+        unlockAudio();
+        speechSynthesis.cancel();
+        let u = new SpeechSynthesisUtterance(text);
+        u.lang = 'ru-RU';
+        u.rate = 0.85;
+        
+        let voices = speechSynthesis.getVoices();
+        for (let i = 0; i < voices.length; i++) {
+            if (voices[i].lang && voices[i].lang.toLowerCase().indexOf('ru') === 0) {
+                u.voice = voices[i];
+                break;
+            }
+        }
+        speechSynthesis.speak(u);
+    }
+
+    // ==========================================
+    // 核心业务逻辑
+    // ==========================================
     function initRoles() {
         for (let key in DIALOGUES) {
             let btn = document.createElement('button');
@@ -153,7 +291,6 @@
         }
     }
 
-    // 切换角色
     function trySwitchRole(key, btn) {
         if (isTalking) {
             alert("当前对话尚未完成！\n为了保证学情记录完整，请先完成当前角色的所有对话。");
@@ -166,6 +303,9 @@
             studentNameInput.focus();
             return;
         }
+
+        unlockAudio();
+        ensureMicStream();
 
         currentRoleKey = key;
         currentRoleData = DIALOGUES[key];
@@ -188,22 +328,19 @@
         btn.classList.remove('locked');
         btn.classList.add('active');
 
-        // 初始化语音并保持权限
-        ensureMicStream();
-        
-        // 播放第一句
         playNextAI();
     }
 
-    // 播放下一句 AI 的话 (不再显示提示)
     function playNextAI() {
         if (isFinished) return;
         
         let step = currentRoleData.script[scriptIndex];
         if (!step) return;
 
-        addMessage('system', currentRoleData.avatar, step.ai);
+        addMessage('system', currentRoleData.avatar, step.ai, step.ai);
         chatHistory.push({ speaker: currentRoleData.name, text: step.ai });
+        
+        speak(step.ai);
 
         if (step.isEnd) {
             isFinished = true;
@@ -212,7 +349,6 @@
             btnSend.disabled = true;
             inputArea.style.display = 'none';
             finishArea.style.display = 'block';
-            
             document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('locked'));
             return;
         }
@@ -220,19 +356,18 @@
         inputEl.focus();
     }
 
-    // 用户发送回答
     function sendAnswer() {
         if (isFinished || !isTalking) return;
         let text = inputEl.value.trim();
         if (!text) return;
 
-        // 显示用户消息
+        if ('speechSynthesis' in window) speechSynthesis.cancel();
+
         addMessage('user', '🧑', text);
         chatHistory.push({ speaker: '学生', text: text });
 
         inputEl.value = '';
 
-        // 显示参考答案
         let currentStep = currentRoleData.script[scriptIndex];
         if (currentStep.hint) {
             addAnswerMsg(currentStep.hint);
@@ -241,76 +376,43 @@
         setTimeout(() => {
             scriptIndex++;
             playNextAI();
-        }, 800); // 停顿一下让学生看答案
+        }, 1200);
     }
 
-    // 添加普通消息到界面
-    function addMessage(type, avatar, text) {
+    function addMessage(type, avatar, text, speakRaw) {
         let div = document.createElement('div');
         div.className = 'msg ' + type;
+        
+        let speakBtn = '';
+        if(speakRaw) {
+            let enc = encodeURIComponent(speakRaw);
+            speakBtn = `<button class="speak-btn" data-t="${enc}" onclick="speak(decodeURIComponent(this.dataset.t))">🔊</button>`;
+        }
+
         div.innerHTML = `
             <div class="avatar">${avatar}</div>
-            <div class="bubble">${text}</div>
+            <div class="bubble">${speakBtn} ${text}</div>
         `;
         chatBox.appendChild(div);
         chatBox.scrollTop = chatBox.scrollHeight;
     }
 
-    // 添加参考答案气泡
     function addAnswerMsg(hint) {
         let div = document.createElement('div');
         div.className = 'msg answer';
-        div.innerHTML = `
-            <div class="bubble">💡 参考答案：<b>${hint}</b></div>
-        `;
+        div.innerHTML = `<div class="bubble">💡 参考答案：<b>${hint}</b></div>`;
         chatBox.appendChild(div);
         chatBox.scrollTop = chatBox.scrollHeight;
     }
 
     // ==========================================
-    // 学情记录生成
-    // ==========================================
-    function openSubmitModal() {
-        let stuName = studentNameInput.value.trim();
-        let text = `==== 学情分析数据 ====\n`;
-        text += `姓名：${stuName}\n`;
-        text += `角色：${currentRoleData.name}\n`;
-        text += `时间：${new Date().toLocaleString()}\n`;
-        text += `----------------------\n\n`;
-        
-        chatHistory.forEach(msg => {
-            // 过滤掉最后一句再见
-            if (msg.text === currentRoleData.script[currentRoleData.script.length-1].ai) return;
-            text += `${msg.speaker}:\n${msg.text}\n\n`;
-        });
-
-        document.getElementById('resultText').value = text;
-        document.getElementById('submitModal').style.display = 'flex';
-    }
-
-    function closeModal() {
-        document.getElementById('submitModal').style.display = 'none';
-    }
-
-    function copyResult() {
-        let text = document.getElementById('resultText').value;
-        navigator.clipboard.writeText(text).then(() => {
-            alert("✅ 已复制！请直接粘贴发送给老师。");
-            closeModal();
-        }).catch(err => {
-            alert("复制失败，请长按文本框手动全选复制。");
-        });
-    }
-
-    // ==========================================
-    // 语音识别功能 (修复 Edge 识别失效)
+    // 麦克风录音
     // ==========================================
     let recog = null;
     let isRecording = false;
-    let keepStream = null; // 关键：保持麦克风流，防止每次弹窗或权限失效
+    let keepStream = null; 
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
 
-    // 获取麦克风权限并保持活跃
     function ensureMicStream() {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
         
@@ -337,6 +439,7 @@
             btnMic.classList.add('recording');
             btnMic.innerText = '⏹';
             inputEl.placeholder = "正在聆听...";
+            if ('speechSynthesis' in window) speechSynthesis.cancel();
         };
         recog.onresult = function(e) {
             inputEl.value = e.results[0][0].transcript;
@@ -360,13 +463,13 @@
 
     btnMic.onclick = () => {
         if (isFinished || !isTalking) return;
+        unlockAudio();
         if (!recog) return alert("当前环境不支持语音，请用文字输入。");
         
         if (isRecording) {
             recog.stop();
         } else {
             try {
-                // 如果流被浏览器回收了，先重新获取
                 if (!keepStream || !keepStream.active) {
                     ensureMicStream();
                     setTimeout(() => { try { recog.start(); } catch(e){} }, 300);
@@ -379,18 +482,50 @@
         }
     };
 
+    // ==========================================
+    // 收集与导出
+    // ==========================================
+    function openSubmitModal() {
+        let stuName = studentNameInput.value.trim();
+        let text = `==== 学情分析数据 ====\n`;
+        text += `姓名：${stuName}\n`;
+        text += `角色：${currentRoleData.name}\n`;
+        text += `时间：${new Date().toLocaleString()}\n`;
+        text += `----------------------\n\n`;
+        
+        chatHistory.forEach(msg => {
+            if (msg.text === currentRoleData.script[currentRoleData.script.length-1].ai) return;
+            text += `${msg.speaker}:\n${msg.text}\n\n`;
+        });
+
+        document.getElementById('resultText').value = text;
+        document.getElementById('submitModal').style.display = 'flex';
+    }
+
+    function closeModal() {
+        document.getElementById('submitModal').style.display = 'none';
+    }
+
+    function copyResult() {
+        let text = document.getElementById('resultText').value;
+        navigator.clipboard.writeText(text).then(() => {
+            alert("✅ 已复制！请直接粘贴发送给老师。");
+            closeModal();
+        }).catch(err => {
+            alert("复制失败，请长按文本框手动全选复制。");
+        });
+    }
+
     inputEl.addEventListener('keypress', function(e) {
         if (e.key === 'Enter') sendAnswer();
     });
     btnSend.onclick = sendAnswer;
 
-    // 清理麦克风流
     window.addEventListener('pagehide', () => {
-        if (keepStream) {
-            keepStream.getTracks().forEach(t => t.stop());
-        }
+        if (keepStream) keepStream.getTracks().forEach(t => t.stop());
     });
 
+    // 启动
     initRoles();
 </script>
 </body>
