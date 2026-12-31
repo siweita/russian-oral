@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>固定剧本 · 俄语口语训练与学情收集</title>
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: #f0f4f8; color: #333; display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
+    
+    #wxTip { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.85); z-index: 9999; color: white; padding: 20px; text-align: center; }
+    #wxTip h2 { margin: 50px 0 20px; color: #f2b53a; font-size: 22px; }
+    #wxTip p { font-size: 16px; line-height: 1.8; text-align: left; padding: 0 15px; }
+    #wxTip .arrow { font-size: 50px; text-align: right; padding-right: 20px; animation: bounce 1.5s infinite; }
+    @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+    header { background: #1b4f8f; color: white; padding: 10px 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); z-index: 10; display: flex; flex-direction: column; gap: 8px; }
+    body.test-mode header { background: #8a3b2e; }
+    .header-top { display: flex; justify-content: space-between; align-items: center; }
+    .header-top h1 { font-size: 16px; font-weight: 600; }
+    
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .name-input { border: none; border-radius: 4px; padding: 4px 8px; font-size: 13px; outline: none; width: 100px; }
+    .mic-status { font-size: 11px; padding: 2px 6px; border-radius: 10px; background: rgba(255,255,255,0.2); cursor: help; }
+    .mic-status.granted { background: #22a06b; color: white; }
+    .mic-status.denied { background: #d9453b; color: white; }
+
+    .role-scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+    .role-scroll::-webkit-scrollbar { display: none; }
+    .role-btn { background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4); color: white; padding: 6px 14px; border-radius: 20px; font-size: 13px; cursor: pointer; white-space: nowrap; transition: 0.2s; }
+    .role-btn.active { background: white; color: #1b4f8f; font-weight: bold; }
+    .role-btn.locked { opacity: 0.5; cursor: not-allowed; }
+
+    .phase-banner { margin-top: 4px; padding: 6px 10px; border-radius: 8px; background: #e8f0fa; color: #1b4f8f; font-size: 12px; line-height: 1.5; }
+    body.test-mode .phase-banner { background: #fff3cd; color: #7a5600; border: 1px solid #f2b53a; }
+
+    .chat-container { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; scroll-behavior: smooth; }
+    .msg { display: flex; gap: 10px; max-width: 90%; animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    .msg.system { align-self: flex-start; }
+    .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+    .avatar { width: 36px; height: 36px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); flex-shrink: 0; }
+    .msg.user .avatar { background: #f2b53a; }
+    .bubble { padding: 10px 14px; border-radius: 12px; font-size: 15px; line-height: 1.5; position: relative; word-wrap: break-word; }
+    .msg.system .bubble { background: white; border: 1px solid #e1e8f0; border-top-left-radius: 2px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .msg.user .bubble { background: #1b4f8f; color: white; border-top-right-radius: 2px; box-shadow: 0 1px 3px rgba(27,79,143,0.2); }
+    
+    .speak-btn { float: right; margin: -2px -4px 2px 8px; border: 1px solid #dbe4ee; background: #fff; border-radius: 6px; padding: 0 6px; font-size: 11px; line-height: 18px; cursor: pointer; color: #1b4f8f; font-family: inherit; }
+    .speak-btn:active { background: #e8f0fa; }
+
+    .msg.answer { align-self: flex-start; max-width: 95%; margin-top: -5px; display: flex; flex-direction: column; align-items: flex-start; }
+    .btn-show-ans { background: #fff8e6; border: 1px dashed #f2b53a; color: #7a5600; padding: 4px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; transition: 0.2s; margin-left: 46px; }
+    .btn-show-ans:active { background: #fdf0cc; }
+    .msg.answer .bubble { background: #fff8e6; border: 1px dashed #f2b53a; color: #7a5600; font-size: 13px; padding: 8px 12px; border-radius: 8px; margin-top: 5px; margin-left: 46px; display: none; }
+    .msg.answer .bubble b { color: #0a6b45; }
+
+    footer { background: white; padding: 10px 15px 15px; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); z-index: 10; padding-bottom: max(15px, env(safe-area-inset-bottom)); }
+    .input-group { display: flex; gap: 8px; }
+    input[type="text"]#userInput { flex: 1; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 15px; outline: none; transition: 0.2s; }
+    input[type="text"]#userInput:focus { border-color: #1b4f8f; }
+    .btn { border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; }
+    .btn-send { background: #1b4f8f; color: white; padding: 0 18px; }
+    .btn-send:disabled { background: #ccc; }
+    .btn-mic { background: #f0f4f8; color: #1b4f8f; width: 44px; height: 44px; border: 1px solid #dbe4ee; font-size: 20px; flex-shrink: 0; padding: 0; }
+    .btn-mic.recording { background: #ffe9e7; color: #d9453b; border-color: #d9453b; animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(217,69,59,0.5); } 70% { box-shadow: 0 0 0 10px rgba(217,69,59,0); } 100% { box-shadow: 0 0 0 0 rgba(217,69,59,0); } }
+
+    #submitModal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 10000; align-items: center; justify-content: center; padding: 20px; }
+    .modal-content { background: white; width: 100%; max-width: 520px; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px; max-height: 92vh; }
+    .modal-content h2 { font-size: 18px; color: #1b4f8f; text-align: center; }
+    .modal-content p { font-size: 13px; color: #666; text-align: center; }
+    .result-text { flex: 1; min-height: 200px; border: 1px solid #ccc; border-radius: 8px; padding: 10px; font-size: 12px; line-height: 1.5; resize: none; background: #f9f9f9; color: #333; font-family: monospace; white-space: pre-wrap; }
+    .modal-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-copy { flex: 1 1 40%; background: #22a06b; color: white; padding: 12px; border-radius: 8px; font-weight: bold; border: none; cursor: pointer; font-size: 14px; }
+    .btn-backup { flex: 1 1 40%; background: #d9453b; color: white; padding: 12px; border-radius: 8px; font-weight: bold; border: none; cursor: pointer; font-size: 14px; }
+    .btn-csv { flex: 1 1 40%; background: #2e6fbd; color: white; padding: 12px; border-radius: 8px; font-weight: bold; border: none; cursor: pointer; font-size: 14px; }
+    .btn-again { flex: 1 1 40%; background: #f2b53a; color: #1b4f8f; padding: 12px; border-radius: 8px; font-weight: bold; border: none; cursor: pointer; font-size: 14px; }
+    .btn-close { flex: 1 1 100%; background: #ccc; color: #333; padding: 12px; border-radius: 8px; font-weight: bold; border: none; cursor: pointer; font-size: 14px; }
+    .btn-again:disabled, #btnAgainFinish:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    #toast { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); background: rgba(0,0,0,0.82); color: #fff; padding: 8px 14px; border-radius: 8px; z-index: 20000; display: none; font-size: 14px; max-width: 85%; text-align: center; }
+</style>
+</head>
+<body>
+
+<div id="wxTip">
+    <div class="arrow">↗️</div>
+    <h2>请在浏览器中打开</h2>
+    <p>微信内置浏览器不支持麦克风和语音朗读。请点击右上角 <b>···</b>，选择 <b>“在浏览器打开”</b>（或“在Safari/Chrome中打开”），即可使用语音功能。</p>
+</div>
+
+<header>
+    <div class="header-top">
+        <h1>固定剧本 · 基础口语训练</h1>
+        <div class="top-actions">
+            <span class="mic-status" id="micStatus" title="麦克风权限状态">🎙 准备中</span>
+            <input type="text" class="name-input" id="studentName" placeholder="输入姓名/学号">
+        </div>
+    </div>
+    <div class="role-scroll" id="roleSelect"></div>
+    <div id="phaseBanner" class="phase-banner"></div>
+</header>
+
+<div class="chat-container" id="chatContainer">
+    <div style="text-align:center; color:#888; margin-top:20px; font-size:14px;">
+        👆 请先在上方填写姓名，并点击一个角色开始练习。<br>
+        <span style="font-size:12px;color:#d9453b;">（完成时可复制到雨课堂提交，并可备份到邮箱）</span>
+    </div>
+</div>
+
+<footer>
+    <div class="input-group" id="inputArea" style="display:none;">
+        <button class="btn btn-mic" id="btnMic" title="点击说话">🎤</button>
+        <input type="text" id="userInput" placeholder="输入俄语或点击麦克风说话..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <button class="btn btn-send" id="btnSend">发送</button>
+    </div>
+    
+    <div id="finishArea" style="display:none; text-align:center;">
+        <div style="display:flex; gap:10px; justify-content:center;">
+            <button class="btn" style="background:#22a06b; color:white; padding:12px 20px; border-radius:8px; font-size:15px;" onclick="openSubmitModal()">
+                ✅ 查看提交数据
+            </button>
+            <button id="btnAgainFinish" class="btn" style="background:#2e6fbd; color:white; padding:12px 20px; border-radius:8px; font-size:15px;" onclick="restartCurrentRole()">
+                🔄 再练一次
+            </button>
+        </div>
+    </div>
+</footer>
+
+<div id="submitModal">
+    <div class="modal-content">
+        <h2>🎉 练习完成</h2>
+        <p id="submitStatusText">请选择操作：复制到雨课堂、备份到邮箱或导出CSV。</p>
+        <textarea class="result-text" id="resultText" readonly></textarea>
+        <div class="modal-btns">
+            <button class="btn-copy" onclick="copyYuketang()">📋 复制到雨课堂</button>
+            <button class="btn-backup" onclick="backupAllToTeacher()">📤 备份到邮箱</button>
+            <button class="btn-csv" onclick="downloadCSV()">📊 导出CSV</button>
+            <button id="btnAgainModal" class="btn-again" onclick="restartCurrentRole()">🔄 再练一次</button>
+            <button class="btn-close" onclick="closeModal()">关闭</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 🚨 核心配置区：填入你的 Web3Forms 密钥
+    const WEB3FORMS_ACCESS_KEY = "e82c0a65-f982-45a0-bb0c-de42f3da23e1";
+
+    // ========== 训练期 / 测试期 ==========
+    const PHASE = 'test';
+    const TEST_MAX_ATTEMPTS_PER_ROLE = 2; // 测试期每个角色最多尝试 2 次（首次 + 再练 1 次）
+    const TEST_ROLE_TIME_LIMIT_S = (function() {
+        const v = parseInt(new URLSearchParams(location.search).get('limit'), 10);
+        return (v && v > 0) ? v : 480; // 默认 300 秒，可用 ?limit=480 覆盖
+    })();
+
+    if (PHASE === 'test') {
+        document.body.classList.add('test-mode');
+    }
+
+    function isTestPhase() { return PHASE === 'test'; }
+
+    // ========== 常量配置 ==========
+    const MAX_UPLOADED_KEEP = 100;
+    const MAX_BATCH_SESSIONS = 5;
+    const MAX_RETRY = 3;
+    const BEACON_MAX_SESSIONS = 5;
+    const MAX_VISITS_KEEP = 50;
+
+    // ========== 设备 ID ==========
+    let DEVICE_ID = localStorage.getItem('russian_device_id_v1_test');
+    if (!DEVICE_ID) {
+        DEVICE_ID = 'd_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+        try { localStorage.setItem('russian_device_id_v1_test', DEVICE_ID); } catch(e) {}
+    }
+
+    function getVisitCount() {
+        try { return (JSON.parse(localStorage.getItem('russian_oral_visits_v1_test')) || []).length; }
+        catch(e) { return 0; }
+    }
+
+    var DIALOGUES = {
+      "maria": { name: "👩 玛丽亚 (机场朋友)", avatar: "👩", script: [] },
+      "ivan": { name: "伊万 (出租车司机)", avatar: "🚕", script: [] },
+      "anna": { name: "安娜 (宾馆前台)", avatar: "🏨", script: [] },
+      "lev": { name: "列夫 (邻客)", avatar: "👴", script: [] },
+      "maria_hotel": { name: "👩 玛丽亚 (宾馆电话)", avatar: "👩", script: [] },
+      "lev_hotel": { name: "👴 列夫 (隔壁邻居)", avatar: "👴", script: [] },
+      "lyova": { name: "🧑 廖瓦 (找箱子)", avatar: "🧑", script: [] }
+    };
+
+    DIALOGUES.maria.script = [
+      { ai: "Привет! Я Мария. Ты Джон?", hint: "嗨！是的，我是约翰。很高兴认识你！(Привет! Да, я Джон. Очень приятно!)" },
+      { ai: "Ты турист?", hint: "任选一句：1. Да, я турист. 2. Нет, я музыкант. 3. Я менеджер. 4. Я журналист. 5. Я студент. 6. Я доктор." },
+      { ai: "О, круто! Я тоже туристка! Или я думала, ты доктор! Почему ты не инженер?", hint: "（玛丽亚在根据你的回答开玩笑，你可以回应：Ха-ха, ты шутница! 哈哈，你真爱开玩笑！）" },
+      { ai: "Твой багаж уже здесь?", hint: "任选一句：1. Ещё нет. Где мой чемодан? 2. Я не знаю. Я волнуюсь. 3. Мой чемодан и сумка не пришли." },
+      { ai: "Не волнуйся! Давай проверим вместе. Паспорт у тебя?", hint: "任选一句：1. Да, вот он. 2. Да, тут. 3. Всё на месте." },
+      { ai: "Телефон есть?", hint: "任选一句：1. Да, есть. 2. Тут. 3. Конечно." },
+      { ai: "А компьютер? Видеокамера?", hint: "任选一句：1. Всё тут! 2. И компьютер, и телефон, всё тут. 3. Да, не волнуйся." },
+      { ai: "Смотри, Джон. На ленте бутылка. Это водка? Не может быть?", hint: "任选一句：1. Нет, это просто вода! 2. Может быть, водка? Ха-ха! 3. Нет, у меня только яблоко в сумке!" },
+      { ai: "Ха-ха, я шучу! Ладно, а это чей чемодан?", hint: "任选一句：1. Это мой! Ура! 2. Да, мой чемодан! Спасибо! 3. Наконец-то! Мой багаж!" },
+      { ai: "Отлично! Нашёл! Слушай, я сейчас отойду. А ты пока постой здесь.", hint: "请请求她帮你看行李，任选一句：1. Слушай, мне нужно в туалет. Посмотри за вещами, пожалуйста. 2. Можешь присмотреть за моим чемоданом? Я сейчас приду. 3. Подожди минутку, я сбегаю в туалет. Поможешь с багажом?" },
+      { ai: "Да, конечно! Буду здесь. Иди спокойно. Только быстро, а то я сама всё заберу и улечу! Ха-ха!", hint: "回应她的玩笑，任选一句：1. Ага, ты шутница! Я быстро! 2. Не шути так, я напугался! Ха-ха! 3. Окей, окей, я уже бегом!" },
+      { ai: "Всё в порядке! Я никуда не ушла. Ну что, куда нам теперь?", hint: "向她问路，任选一句：1. Где выход? 2. Подскажи, где туалет? 3. А где ресторан или кафе?" },
+      { ai: "Выход слева. Кафе и рестораны тоже там.", hint: "回应感谢，任选一句：1. Спасибо большое! 2. Отлично, я найду! 3. Понятно, спасибо!" },
+      { ai: "Не за что! Это моя работа — помогать друзьям. Давай обменяемся визитками?", hint: "任选一句：1. Вот моя визитка. 2. Хочешь, обменяемся визитками? 3. Вот мой номер телефона." },
+      { ai: "А это моя визитка! Теперь мы друзья! Ты очень добрый! Пока! Удачи в Москве!", hint: "任选一句道别：1. До свидания, Мария! Пока! 2. Счастливо! Береги себя! 3. Удачи! Будем на связи!", isEnd: true }
+    ];
+
+    DIALOGUES.ivan.script = [
+      { ai: "Здравствуйте! Я таксист, меня зовут Иван Васильевич. Куда вам нужно ехать?", hint: "去《Космос》宾馆。(В гостиницу «Космос»)" },
+      { ai: "Понятно. На улице снег, сейчас зима. Вам не холодно?", hint: "不冷，我是加拿大人。(Нет, не холодно. Я канадец.)" },
+      { ai: "Иностранец? Не может быть! Откуда вы приехали?", hint: "我来自加拿大。(Я из Канады.)" },
+      { ai: "Как вас зовут? И кто вы по профессии?", hint: "我叫约翰。我是音乐家。(Меня зовут Джон. Я музыкант.)" },
+      { ai: "Отлично! Мы приехали. Дайте мне, пожалуйста, ваш телефон.", hint: "这是我的名片，电话是 8-915-45563237。(Вот моя визитка. Мой телефон: 8-915-45563237.)" },
+      { ai: "Спасибо большое! До свидания!", isEnd: true }
+    ];
+
+    DIALOGUES.anna.script = [
+      { ai: "Добро пожаловать в гостиницу «Космос»! Как вас зовут?", hint: "我叫约翰·戴森。(Меня зовут Джон Дейсон.)" },
+      { ai: "Дайте мне, пожалуйста, ваш паспорт.", hint: "这是我的护照。(Вот мой паспорт.)" },
+      { ai: "Откуда вы? Какая ваша страна?", hint: "我来自加拿大。(Я из Канады.)" },
+      { ai: "Кто вы по профессии? И ваш номер телефона?", hint: "我是音乐家，电话是 8-915-45563237。(Я музыкант. Мой телефон: 8-915-45563237.)" },
+      { ai: "Вот ваша анкета. Напишите имя, фамилию, страну и профессию.", hint: "好的，谢谢。(Хорошо, спасибо.)" },
+      { ai: "Ваш номер 54, на 20-м этаже. Скажите, когда завтрак?", hint: "早餐在早上 8 点，在楼下餐厅。(Завтрак в 8 часов утра в ресторане внизу.)" },
+      { ai: "Приятного отдыха! До свидания!", isEnd: true }
+    ];
+
+    DIALOGUES.lev.script = [
+      { ai: "Здравствуйте! Кажется, мы будем соседи!", hint: "您好！很高兴认识您。(Здравствуйте! Очень приятно.)" },
+      { ai: "Простите, это ваша ручка?", hint: "不，不是我的笔。对不起。(Нет, это не моя ручка. Извините.)" },
+      { ai: "Ничего, ничего. Вы турист? Откуда вы приехали?", hint: "是的，我是游客。我来自加拿大。(Да, я турист. Я приехал из Канады.)" },
+      { ai: "Вот мои фотографии: моя жена Виктория, дети. Вам интересно?", hint: "是的，非常有趣！谢谢。(Да, очень интересно! Спасибо.)" },
+      { ai: "Мои родители украинцы. Моя родина — Украина, а столица — Киев.", hint: "真有趣！谢谢您的分享。(Как интересно! Спасибо, что рассказали.)" },
+      { ai: "Отдыхайте! До встречи!", isEnd: true }
+    ];
+
+    DIALOGUES.maria_hotel.script = [
+      { ai: "Привет, Джон! Ты уже в гостинице?", hint: "嗨，约翰！你到宾馆了吗？\n参考回答：Да, я уже в гостинице «Космос».（是的，我已在«宇宙»宾馆。）" },
+      { ai: "Какой у тебя номер?", hint: "你住几号房？\n参考回答：У меня номер пятьдесят четыре.（我住54号房。）" },
+      { ai: "Комната большая?", hint: "房间大吗？\n参考回答：Да, комната большая и хорошая.（是的，房间又大又好。）" },
+      { ai: "А кровать удобная?", hint: "床舒服吗？\n参考回答：Да, кровать очень удобная.（是的，床很舒服。）" },
+      { ai: "Где шкаф?", hint: "衣柜在哪儿？\n参考回答：Вот он, тоже большой и удобный.（在这儿，也又大又舒服。）" },
+      { ai: "Где телефон и телевизор?", hint: "电话和电视在哪儿？\n参考回答：Телефон на столе, телевизор в углу.（电话在桌上，电视在角落。）" },
+      { ai: "У тебя есть мини-бар?", hint: "你有迷你吧吗？\n参考回答：Да, вот он, в столе.（有，就在这儿，在桌子里。）" },
+      { ai: "Что в мини-баре?", hint: "迷你吧里有什么？\n参考回答：Наверное, квас — русский напиток.（大概是格瓦斯——俄罗斯饮料。）" },
+      { ai: "Отлично! Приятного отдыха, Джон! До свидания!", isEnd: true }
+    ];
+
+    DIALOGUES.lev_hotel.script = [
+      { ai: "（敲门）Джон, вы тут?", hint: "（敲门声）约翰，在么？\n参考回答：Да, кто там?（是的，谁呀？）" },
+      { ai: "Джон, это Лев Борисович, ваш сосед!", hint: "约翰，我是列夫·鲍里索维奇，您的邻居！\n参考回答：Здравствуйте, Лев Борисович! Как дела?（您好，列夫·鲍里索维奇！您好吗？）" },
+      { ai: "Всё хорошо. Это ваша комната? У вас очень красивая комната!", hint: "都好。这是您的房间吗？您的房间真漂亮！\n参考回答：Да, комната большая и красивая.（是的，房间又大又漂亮。）" },
+      { ai: "У меня тоже красивый номер, но маленький. У вас есть телевизор?", hint: "我的房间也漂亮，不过小。您有电视吗？\n参考回答：Да, конечно, вот телевизор.（当然有，这就是电视。）" },
+      { ai: "У меня тоже есть телевизор, но старый. А у вас новый!", hint: "我也有电视，不过旧的。您的是新的！\n参考回答：Да, у меня новый телевизор.（是的，我的是新电视。）" },
+      { ai: "У вас есть в мини-баре водка?", hint: "您迷你吧里有伏特加吗？\n参考回答：Не знаю, может быть…（不知道，也许有……）" },
+      { ai: "Где у вас туалет? Есть душ?", hint: "您的卫生间在哪儿？有淋浴吗？\n参考回答：Туалет там, слева. Душ, наверное, хороший.（卫生间在那儿，左边。淋浴大概不错。）" },
+      { ai: "Давай на «ты»? Мы, украинцы, всегда на «ты».", hint: "咱们用«你»相称吧？我们乌克兰人总是用«你»。\n参考回答：Хорошо, давай на «ты», Лёва.（好的，咱们用«你»吧，廖瓦。）" },
+      { ai: "Твой номер хороший, но дорогой. Когда завтрак?", hint: "你的房间不错但很贵。什么时候吃早饭？\n参考回答：Завтрак в 8. До свидания, Лёва!（早饭8点。再见，廖瓦！）" },
+      { ai: "До свидания, Джон! Хорошего дня!", isEnd: true }
+    ];
+
+    DIALOGUES.lyova.script = [
+      { ai: "Привет, Джон! Что случилось?", hint: "嗨，约翰！怎么了？\n参考回答：Привет, Лёва! У меня проблема: это не мой чемодан.（嗨，廖瓦！我有麻烦：这不是我的箱子。）" },
+      { ai: "Как это? Чей же это чемодан?", hint: "怎么回事？那这是谁的箱子？\n参考回答：Не знаю! Мой чемодан большой, чёрный, удобный, а этот… не мой.（不知道！我的箱子又大又黑又好用，可……这个不是我的。）" },
+      { ai: "А что у тебя в чемодане?", hint: "你箱子里有什么？\n参考回答：Журнал, красивая шляпа, книги… Но это не мои вещи!（杂志、漂亮的帽子、书……但都不是我的东西！）" },
+      { ai: "Может быть, это мой чемодан?", hint: "也许这是我的箱子？\n参考回答：Нет, Лёва! У тебя чемодан маленький и жёлтый, а этот большой и чёрный.（不对，廖瓦！你的箱子又小又黄，可这个又大又黑。）" },
+      { ai: "Точно! У меня маленький жёлтый чемодан. Тогда чей это чемодан?", hint: "没错！我的是又小又黄的箱子。那这是谁的箱子？\n参考回答：Наверное, чемодан Марии! Мы в аэропорту перепутали чемоданы.（大概是玛丽亚的箱子！我们在机场把箱子拿错了。）" },
+      { ai: "А-а, Мария! Это та девушка, с которой ты разговаривал в аэропорту?", hint: "啊，玛丽亚！就是你在机场说话的那个姑娘吗？\n参考回答：Да! У неё мой чемодан, а у меня её. Что мне делать?（对！她拿的是我的箱子，我拿的是她的。我该怎么办？）" },
+      { ai: "Позвони ей! Она в Москве, найдёшь.", hint: "给她打电话！她在莫斯科，你能找到的。\n参考回答：Спасибо, Лёва! Сейчас позвоню.（谢谢，廖瓦！我马上打。）" },
+      { ai: "Давай, удачи! До связи!", isEnd: true }
+    ];
+
+    // ========== 历史会话加载 ==========
+    let historySessions = [];
+    try { historySessions = JSON.parse(localStorage.getItem('russian_oral_history_v1_test')) || []; } catch(e) {}
+
+    historySessions.forEach(s => {
+        if (typeof s.uploaded === 'undefined') s.uploaded = false;
+        if (typeof s.retryCount === 'undefined') s.retryCount = 0;
+        if (typeof s.phase === 'undefined') s.phase = 'train';
+        if (!s.studentId && s.studentName) s.studentId = s.studentName + '_unknown';
+    });
+
+    let hasChanges = false;
+    historySessions.forEach(s => {
+        if(s.status === '进行中') {
+            s.status = '中途退出(关闭网页)';
+            s.endTime = s.endTime || new Date().toLocaleString();
+            hasChanges = true;
+        }
+    });
+    if(hasChanges) saveHistory();
+
+    function saveHistory() {
+        const pending = historySessions.filter(s => !s.uploaded);
+        const uploaded = historySessions.filter(s => s.uploaded);
+        if (uploaded.length > MAX_UPLOADED_KEEP) {
+            historySessions = pending.concat(uploaded.slice(-MAX_UPLOADED_KEEP));
+        }
+        historySessions.sort((a, b) => a.id - b.id);
+        try {
+            localStorage.setItem('russian_oral_history_v1_test', JSON.stringify(historySessions));
+        } catch(e) {
+            console.error("localStorage 保存失败:", e);
+            if (e.name === 'QuotaExceededError' || (e.message && e.message.indexOf('quota') > -1)) {
+                alert("⚠️ 本地存储空间不足，请点击「导出CSV」备份数据，并联系老师。");
+            }
+        }
+    }
+
+    function recordVisit() {
+        try {
+            let visits = JSON.parse(localStorage.getItem('russian_oral_visits_v1_test')) || [];
+            let now = new Date();
+            let timeStr = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, '0') + "-" + String(now.getDate()).padStart(2, '0') + " " + String(now.getHours()).padStart(2, '0') + ":" + String(now.getMinutes()).padStart(2, '0') + ":" + String(now.getSeconds()).padStart(2, '0');
+            visits.push(timeStr);
+            if(visits.length > MAX_VISITS_KEEP) visits.shift();
+            localStorage.setItem('russian_oral_visits_v1_test', JSON.stringify(visits));
+        } catch(e) {}
+    }
+    recordVisit();
+
+    // ========== 测试期辅助 ==========
+    function getRoleKeyByRoleName(name) {
+        for (let k in DIALOGUES) {
+            if (DIALOGUES[k].name === name) return k;
+        }
+        return '';
+    }
+
+    function getTestAttemptCount(roleKey) {
+        if (!roleKey) return 0;
+        let n = 0;
+        historySessions.forEach(s => {
+            if ((s.phase || 'train') !== 'test') return;
+            const k = s.roleKey || getRoleKeyByRoleName(s.roleName);
+            if (k === roleKey) n++;
+        });
+        return n;
+    }
+
+    function isRoleLockedInTest(roleKey) {
+        return isTestPhase() && getTestAttemptCount(roleKey) >= TEST_MAX_ATTEMPTS_PER_ROLE;
+    }
+
+    function formatTime(sec) {
+        sec = Math.max(0, parseInt(sec, 10) || 0);
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+        let el = document.getElementById('toast');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'toast';
+            document.body.appendChild(el);
+        }
+        el.innerText = msg;
+        el.style.display = 'block';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { el.style.display = 'none'; }, 1800);
+    }
+
+    let testTimerInterval = null;
+    let testRemainingSeconds = 0;
+
+    function stopTestTimer() {
+        if (testTimerInterval) {
+            clearInterval(testTimerInterval);
+            testTimerInterval = null;
+        }
+        testRemainingSeconds = 0;
+    }
+
+    function startTestTimer(seconds) {
+        if (!isTestPhase()) return;
+        stopTestTimer();
+        testRemainingSeconds = seconds;
+        updatePhaseBanner();
+        testTimerInterval = setInterval(() => {
+            testRemainingSeconds--;
+            updatePhaseBanner();
+            if (testRemainingSeconds <= 0) {
+                finishTestSessionTimeout();
+            }
+        }, 1000);
+    }
+
+    function finishTestSessionTimeout() {
+        if (!currentSession || currentSession.status !== '进行中') return;
+        stopTestTimer();
+        if (isRecording && recog) { try { recog.stop(); } catch(e) {} }
+
+        sessionStats.endTime = Date.now();
+        currentSession.status = '测试超时';
+        currentSession.endTime = new Date().toLocaleString();
+        currentSession.stats = { ...sessionStats };
+        let idx = historySessions.findIndex(s => s.id === currentSession.id);
+        if (idx > -1) historySessions[idx] = currentSession;
+        else historySessions.push(currentSession);
+        saveHistory();
+
+        isFinished = true;
+        isTalking = false;
+        inputEl.disabled = true;
+        btnSend.disabled = true;
+        inputArea.style.display = 'none';
+        finishArea.style.display = 'block';
+
+        document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('locked'));
+        refreshRoleButtons();
+        updatePhaseBanner();
+        setAgainButtonsState();
+        openSubmitModal();
+
+        const st = document.getElementById('submitStatusText');
+        if (st) {
+            st.innerText = '⏰ 测试时间到，本角色已自动结束。可导出CSV或备份到邮箱。';
+            st.style.color = '#d9453b';
+        }
+        showToast('测试时间到，本角色已自动结束');
+    }
+
+    function refreshRoleButtons() {
+        document.querySelectorAll('.role-btn').forEach(btn => {
+            const key = btn.dataset.key;
+            if (!key) return;
+            if (isTestPhase() && isRoleLockedInTest(key)) {
+                btn.classList.add('locked');
+                btn.title = '该角色测试尝试次数已用完';
+            } else {
+                btn.classList.remove('locked');
+                btn.title = '';
+            }
+        });
+    }
+
+    function setAgainButtonsState() {
+        const btnFinish = document.getElementById('btnAgainFinish');
+        const btnModal = document.getElementById('btnAgainModal');
+        let disabled = false;
+        if (isTestPhase() && currentRoleKey) {
+            disabled = getTestAttemptCount(currentRoleKey) >= TEST_MAX_ATTEMPTS_PER_ROLE;
+        }
+        [btnFinish, btnModal].forEach(b => {
+            if (!b) return;
+            b.disabled = disabled;
+            b.style.opacity = disabled ? '0.45' : '1';
+            b.style.cursor = disabled ? 'not-allowed' : 'pointer';
+            b.title = disabled ? '测试期每个角色最多重练 1 次' : '';
+        });
+    }
+
+    function updatePhaseBanner() {
+        const el = document.getElementById('phaseBanner');
+        if (!el) return;
+        if (!isTestPhase()) {
+            el.innerText = '训练期：可反复练习，查看参考答案，完成后复制到雨课堂或备份邮箱。';
+            return;
+        }
+        const remain = testRemainingSeconds > 0 ? `｜本角色剩余：${formatTime(testRemainingSeconds)}` : '';
+        el.innerText = `测试期：角色任选；每个角色限时 ${formatTime(TEST_ROLE_TIME_LIMIT_S)}，最多尝试 ${TEST_MAX_ATTEMPTS_PER_ROLE} 次（含再练 1 次）；禁止查看参考答案与粘贴。${remain}`;
+    }
+
+    // ========== 增量上传机制 ==========
+    function buildSessionPacket(s) {
+        return {
+            sid: s.id,
+            phase: s.phase || 'train',
+            uid: s.studentId || (s.studentName + '_unknown'),
+            name: s.studentName,
+            role: s.roleName,
+            st: s.startTime,
+            et: s.endTime,
+            status: s.status,
+            hints: s.usedHints || [],
+            stats: s.stats ? {
+                start: s.stats.startTime,
+                end: s.stats.endTime,
+                rc: s.stats.recordCount,
+                rd: s.stats.recordDuration,
+                q: s.stats.qTimes,
+                th: s.stats.thinkTimes,
+                ed: s.stats.editTimes,
+                del: s.stats.editCounts,
+                rec: s.stats.sentenceRecords,
+                paste: s.stats.pasteCounts,
+                pause: s.stats.silentPauses,
+                wpm: s.stats.speechRates,
+                sub: s.stats.subtitleCounts
+            } : null,
+            chat: s.chatHistory || []
+        };
+    }
+
+    function uploadSingleBatch(sessions) {
+        return new Promise((resolve) => {
+            const batchId = 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+            const stuName = sessions[sessions.length - 1].studentName || '未知学生';
+            const phase = (sessions[0] && sessions[0].phase) || 'train';
+            const phaseLabel = phase === 'test' ? '测试期' : '训练期';
+            const payload = {
+                batch_id: batchId,
+                phase: phase,
+                device_id: DEVICE_ID,
+                student_name: stuName,
+                visit_count: getVisitCount(),
+                packets: sessions.map(buildSessionPacket)
+            };
+            const message = JSON.stringify(payload);
+
+            fetch("https://api.web3forms.com/submit", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                body: JSON.stringify({
+                    access_key: WEB3FORMS_ACCESS_KEY,
+                    subject: `【固定剧本V1-${phaseLabel}】${stuName} | ${sessions.length}个会话 | ${batchId}`,
+                    from_name: "俄语口语练习系统",
+                    message: message
+                })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    sessions.forEach(s => { s.uploaded = true; });
+                    saveHistory();
+                    resolve(true);
+                } else {
+                    sessions.forEach(s => { s.retryCount = (s.retryCount || 0) + 1; });
+                    saveHistory();
+                    console.error("Web3Forms 报错:", data);
+                    resolve(false);
+                }
+            })
+            .catch(err => {
+                sessions.forEach(s => { s.retryCount = (s.retryCount || 0) + 1; });
+                saveHistory();
+                console.error("网络请求错误:", err);
+                resolve(false);
+            });
+        });
+    }
+
+    async function uploadSessionsInBatches(sessions) {
+        if (!sessions || !sessions.length) return;
+        const BATCH = MAX_BATCH_SESSIONS;
+        let uploadedCount = 0;
+        let failedCount = 0;
+
+        const statusEl = document.getElementById('submitStatusText');
+        if (statusEl) {
+            statusEl.innerText = `⏳ 正在备份 ${sessions.length} 个会话...`;
+            statusEl.style.color = "#1b4f8f";
+        }
+
+        for (let i = 0; i < sessions.length; i += BATCH) {
+            const batch = sessions.slice(i, i + BATCH);
+            const ok = await uploadSingleBatch(batch);
+            if (ok) uploadedCount += batch.length;
+            else failedCount += batch.length;
+        }
+
+        if (statusEl) {
+            if (failedCount === 0) {
+                statusEl.innerText = `✅ 已备份 ${uploadedCount} 个会话！`;
+                statusEl.style.color = "#22a06b";
+            } else {
+                statusEl.innerText = `⚠️ 已备份 ${uploadedCount} 个，失败 ${failedCount} 个，请稍后重试。`;
+                statusEl.style.color = "#d9453b";
+            }
+        }
+    }
+
+    function backupAllToTeacher() {
+        const pending = historySessions.filter(s =>
+            (s.phase || 'train') === PHASE &&
+            !s.uploaded &&
+            s.stats &&
+            s.stats.thinkTimes &&
+            s.stats.thinkTimes.length > 0
+        );
+        if (!pending.length) {
+            document.getElementById('submitStatusText').innerText = "📭 没有待备份的新会话。";
+            document.getElementById('submitStatusText').style.color = "#666";
+            return;
+        }
+        uploadSessionsInBatches(pending);
+    }
+
+    function sendBatchBeacon(sessions) {
+        if (!sessions || !sessions.length) return;
+        const batchId = 'b_' + Date.now();
+        const stuName = sessions[sessions.length - 1].studentName || '未知学生';
+        const phase = (sessions[0] && sessions[0].phase) || PHASE;
+        const phaseLabel = phase === 'test' ? '测试期' : '训练期';
+        const payload = {
+            batch_id: batchId,
+            phase: phase,
+            device_id: DEVICE_ID,
+            student_name: stuName,
+            visit_count: getVisitCount(),
+            packets: sessions.map(buildSessionPacket)
+        };
+        const message = JSON.stringify(payload);
+        const form = new FormData();
+        form.append('access_key', WEB3FORMS_ACCESS_KEY);
+        form.append('subject', `【固定剧本V1-${phaseLabel}-退出补传】${stuName} | ${sessions.length}个会话 | ${batchId}`);
+        form.append('from_name', '俄语口语练习系统');
+        form.append('message', message);
+        navigator.sendBeacon('https://api.web3forms.com/submit', form);
+    }
+
+    // ========== 雨课堂文本生成 ==========
+    function buildRoleTrajectory(currentSession) {
+        if (!currentSession) return '';
+        const currentPhase = currentSession.phase || 'train';
+        const sameRole = historySessions.filter(s => {
+            if ((s.phase || 'train') !== currentPhase) return false;
+            if (s.roleName !== currentSession.roleName) return false;
+            if (s.studentId && currentSession.studentId) return s.studentId === currentSession.studentId;
+            if (s.studentName && currentSession.studentName) return s.studentName === currentSession.studentName;
+            return false;
+        }).filter(s => s.stats && s.stats.thinkTimes && s.stats.thinkTimes.length > 0)
+          .sort((a, b) => a.id - b.id);
+
+        if (!sameRole.find(s => s.id === currentSession.id) && currentSession.stats && currentSession.stats.thinkTimes) {
+            sameRole.push(currentSession);
+            sameRole.sort((a, b) => a.id - b.id);
+        }
+
+        if (!sameRole.length) return '';
+
+        let lines = [];
+        lines.push(`[同角色训练轨迹] 共训练 ${sameRole.length} 次`);
+        lines.push(`次序|日期|状态|总时长s|总退格|总粘贴|总求助|平均构思s|平均编辑s|录音次数`);
+
+        sameRole.forEach((s, i) => {
+            const st = s.stats;
+            const totalTime = ((st.endTime || Date.now()) - st.startTime) / 1000;
+            const sumDel = st.editCounts.reduce((a,b)=>parseInt(a)+parseInt(b),0);
+            const sumPaste = st.pasteCounts ? st.pasteCounts.reduce((a,b)=>parseInt(a)+parseInt(b),0) : 0;
+            const totalHelp = s.usedHints ? s.usedHints.length : 0;
+            const avgThink = st.thinkTimes.length ? (st.thinkTimes.reduce((a,b)=>parseFloat(a)+parseFloat(b),0) / st.thinkTimes.length).toFixed(1) : "0.0";
+            const avgEdit = st.editTimes.length ? (st.editTimes.reduce((a,b)=>parseFloat(a)+parseFloat(b),0) / st.editTimes.length).toFixed(1) : "0.0";
+            const isCurrent = s.id === currentSession.id ? '(本次)' : '';
+            lines.push(`${i+1}${isCurrent}|${s.startTime}|${s.status}|${totalTime.toFixed(1)}|${sumDel}|${sumPaste}|${totalHelp}|${avgThink}|${avgEdit}|${st.recordCount}`);
+        });
+
+        return lines.join('\n');
+    }
+
+    function buildYuketangText(session) {
+        if (!session) return '';
+        let stuName = session.studentName || studentNameInput.value.trim() || '未知学生';
+        const phaseLabel = (session.phase === 'test') ? '测试期' : '训练期';
+        let text = `=== 固定剧本训练数据V1 ===\n`;
+        text += `姓名: ${stuName}\n`;
+        text += `阶段: ${phaseLabel}\n`;
+        text += `设备ID: ${DEVICE_ID}\n`;
+        text += `角色: ${session.roleName}\n`;
+        text += `本次会话ID: ${session.id}\n`;
+        text += `本次开始: ${session.startTime}\n`;
+        text += `本次结束: ${session.endTime}\n`;
+        text += `本次状态: ${session.status}\n\n`;
+
+        const trajectory = buildRoleTrajectory(session);
+        if (trajectory) text += trajectory + '\n\n';
+
+        if (session.stats && session.stats.thinkTimes) {
+            const st = session.stats;
+            const totalTime = ((st.endTime || Date.now()) - st.startTime) / 1000;
+            const sumDel = st.editCounts.reduce((a,b)=>parseInt(a)+parseInt(b),0);
+            const sumPaste = st.pasteCounts ? st.pasteCounts.reduce((a,b)=>parseInt(a)+parseInt(b),0) : 0;
+            const totalHelp = session.usedHints ? session.usedHints.length : 0;
+
+            text += `[本次宏观统计]\n`;
+            text += `总时长: ${totalTime.toFixed(1)}s\n`;
+            text += `总退格: ${sumDel}\n`;
+            text += `总粘贴: ${sumPaste}\n`;
+            text += `总求助: ${totalHelp}\n`;
+            text += `录音次数: ${st.recordCount}\n`;
+            text += `录音总长: ${st.recordDuration.toFixed(1)}s\n\n`;
+
+            text += `[本次逐题指标]\n`;
+            text += `题号|构思s|编辑s|退格|粘贴|求助|重录|语速|停顿s|看原文|词数\n`;
+
+            const studentMsgs = session.chatHistory.filter(m => m.speaker === '学生').map(m => m.text);
+            for (let q = 0; q < st.thinkTimes.length; q++) {
+                const think = st.thinkTimes[q] || "0.0";
+                const edit = st.editTimes[q] || "0.0";
+                const del = st.editCounts[q] || "0";
+                const rec = st.sentenceRecords[q] || "0";
+                const paste = (st.pasteCounts && st.pasteCounts[q]) || "0";
+                const pause = (st.silentPauses && st.silentPauses[q]) || "0.0";
+                const rate = (st.speechRates && st.speechRates[q]) || "0";
+                const isHelp = (session.usedHints && session.usedHints.includes(q+1)) ? "1" : "0";
+                const subCount = (st.subtitleCounts && st.subtitleCounts[q]) || "0";
+                const msg = studentMsgs[q] || "";
+                const wordCount = msg.trim() ? msg.trim().split(/\s+/).length : 0;
+
+                text += `${q+1}|${think}|${edit}|${del}|${paste}|${isHelp}|${rec}|${rate}|${pause}|${subCount}|${wordCount}\n`;
+            }
+            text += '\n';
+
+            text += `[本次对话记录]\n`;
+            session.chatHistory.forEach(msg => {
+                text += `${msg.speaker}: ${msg.text}\n`;
+            });
+        }
+
+        text += `\n=== 数据结束 ===\n`;
+        return text;
+    }
+
+    // ==========================================
+    // UI与交互逻辑
+    // ==========================================
+    let currentRoleKey = '';
+    let scriptIndex = -1;
+    let isFinished = false;
+    let currentRoleData = null;
+    let isTalking = false; 
+    let currentSession = null;
+
+    let sessionStats = { 
+        startTime: 0, endTime: 0, 
+        recordCount: 0, recordDuration: 0, 
+        qTimes: [], thinkTimes: [], editTimes: [], editCounts: [], sentenceRecords: [],
+        pasteCounts: [], silentPauses: [], speechRates: [],
+        subtitleCounts: []
+    };
+    
+    let currentQTime = 0;
+    let currentQFirstActionTime = 0;
+    let currentQEditCount = 0;
+    let currentQRecordCount = 0;
+    let currentQPasteCount = 0;
+    let currentQSubtitleCount = 0;
+    let recordStartTime = 0;
+    let recFirstSpeechTime = 0;
+    let recEndTime = 0;
+
+    const chatBox = document.getElementById('chatContainer');
+    const inputEl = document.getElementById('userInput');
+    const btnSend = document.getElementById('btnSend');
+    const btnMic = document.getElementById('btnMic');
+    const roleSelect = document.getElementById('roleSelect');
+    const inputArea = document.getElementById('inputArea');
+    const finishArea = document.getElementById('finishArea');
+    const studentNameInput = document.getElementById('studentName');
+    const micStatus = document.getElementById('micStatus');
+
+    inputEl.addEventListener('keydown', function(e) {
+        if (currentQFirstActionTime === 0) currentQFirstActionTime = Date.now();
+        if (e.key === 'Backspace' || e.key === 'Delete') {
+            currentQEditCount++; 
+        }
+    });
+
+    inputEl.addEventListener('paste', function(e) {
+        if (isTestPhase()) {
+            e.preventDefault();
+            showToast('测试期禁止粘贴，请用语音或键盘输入');
+            return;
+        }
+        currentQPasteCount++;
+    });
+
+    let audioUnlocked = false;
+    let globalAudioCtx = null;
+
+    function unlockAudio() {
+        if (!globalAudioCtx) {
+            try {
+                globalAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            } catch(e) {
+                console.warn("AudioContext 初始化失败", e);
+            }
+        }
+        if (globalAudioCtx && globalAudioCtx.state === 'suspended') {
+            globalAudioCtx.resume();
+        }
+        if ('speechSynthesis' in window) {
+            speechSynthesis.resume();
+            if (!audioUnlocked) {
+                let u = new SpeechSynthesisUtterance(' ');
+                u.volume = 0.01;
+                speechSynthesis.speak(u);
+                audioUnlocked = true;
+            }
+        }
+    }
+
+    function playKnockSound() {
+        if (!globalAudioCtx) return;
+        if (globalAudioCtx.state === 'suspended') globalAudioCtx.resume();
+
+        const ctx = globalAudioCtx;
+        const now = ctx.currentTime;
+
+        [0, 0.28].forEach(function(offset, index) {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(index === 0 ? 170 : 150, now + offset);
+            osc.frequency.exponentialRampToValueAtTime(55, now + offset + 0.12);
+            gain.gain.setValueAtTime(0.001, now + offset);
+            gain.gain.linearRampToValueAtTime(0.7, now + offset + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.15);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + offset);
+            osc.stop(now + offset + 0.16);
+        });
+    }
+
+    function speak(text) {
+        if (!text) return;
+        unlockAudio();
+        if ('speechSynthesis' in window) speechSynthesis.cancel();
+
+        const hasKnock = text.indexOf('（敲门）') !== -1 || text.indexOf('(敲门)') !== -1;
+        let cleanText = text.replace(/（敲门）/g, '').replace(/\(敲门\)/g, '').trim();
+
+        if (hasKnock) {
+            playKnockSound();
+            setTimeout(() => { speakTTS(cleanText); }, 650);
+        } else {
+            setTimeout(() => { speakTTS(cleanText); }, 50);
+        }
+    }
+
+    function speakTTS(text) {
+        if (!('speechSynthesis' in window) || !text) return;
+        let u = new SpeechSynthesisUtterance(text);
+        u.lang = 'ru-RU';
+        u.rate = 0.75;
+        u.volume = 1;
+        let voices = speechSynthesis.getVoices();
+        let ruVoice = null;
+        for (let i = 0; i < voices.length; i++) {
+            if (voices[i].lang && voices[i].lang.toLowerCase().indexOf('ru') === 0) {
+                ruVoice = voices[i];
+                break;
+            }
+        }
+        if (ruVoice) u.voice = ruVoice;
+        speechSynthesis.speak(u);
+    }
+
+    function initRoles() {
+        for (let key in DIALOGUES) {
+            let btn = document.createElement('button');
+            btn.className = 'role-btn';
+            btn.dataset.key = key;
+            btn.innerText = DIALOGUES[key].name;
+            btn.onclick = () => trySwitchRole(key, btn);
+            roleSelect.appendChild(btn);
+        }
+    }
+
+    function trySwitchRole(key, btn) {
+        if (isTestPhase() && isRoleLockedInTest(key)) {
+            alert('该角色测试尝试次数已用完（最多首次 + 再练 1 次），请选择其他角色。');
+            return;
+        }
+        if (isTalking) {
+            if(!confirm("当前对话尚未完成！切换将丢失当前进度。确定要切换吗？")) return;
+        }
+        let stuName = studentNameInput.value.trim();
+        if (!stuName) {
+            alert("请先在右上角输入您的姓名或学号！");
+            studentNameInput.focus();
+            return;
+        }
+        unlockAudio();
+        requestMicPermission();
+        startRoleSession(key);
+    }
+
+    function restartCurrentRole() {
+        closeModal();
+        if (!currentRoleKey) {
+            alert("请先选择一个角色");
+            return;
+        }
+        if (isTestPhase() && getTestAttemptCount(currentRoleKey) >= TEST_MAX_ATTEMPTS_PER_ROLE) {
+            alert('测试期每个角色最多重练 1 次，该角色次数已用完，请选择其他角色。');
+            setAgainButtonsState();
+            return;
+        }
+        startRoleSession(currentRoleKey);
+    }
+
+    function startRoleSession(key) {
+        if (isTestPhase() && isRoleLockedInTest(key)) {
+            alert('该角色测试尝试次数已用完，请选择其他角色。');
+            return;
+        }
+        let stuName = studentNameInput.value.trim();
+        if (!stuName) {
+            alert("请先在右上角输入您的姓名或学号！");
+            studentNameInput.focus();
+            return;
+        }
+
+        if (currentSession && currentSession.status === '进行中') {
+            currentSession.status = '中途退出(切换角色)';
+            currentSession.endTime = new Date().toLocaleString();
+            currentSession.stats = { ...sessionStats };
+            let idx = historySessions.findIndex(s => s.id === currentSession.id);
+            if(idx > -1) historySessions[idx] = currentSession;
+            else historySessions.push(currentSession);
+            saveHistory();
+        }
+
+        stopTestTimer();
+
+        sessionStats = { 
+            startTime: Date.now(), endTime: 0, 
+            recordCount: 0, recordDuration: 0, 
+            qTimes: [], thinkTimes: [], editTimes: [], editCounts: [], sentenceRecords: [],
+            pasteCounts: [], silentPauses: [], speechRates: [], subtitleCounts: []
+        };
+
+        currentSession = {
+            id: Date.now(),
+            studentId: stuName + "_" + DEVICE_ID,
+            studentName: stuName,
+            roleKey: key,
+            roleName: DIALOGUES[key].name,
+            startTime: new Date().toLocaleString(),
+            endTime: '',
+            status: '进行中',
+            stats: null,
+            usedHints: [],
+            chatHistory: [],
+            uploaded: false,
+            retryCount: 0,
+            phase: PHASE
+        };
+
+        currentRoleKey = key;
+        currentRoleData = DIALOGUES[key];
+        scriptIndex = 0;
+        isFinished = false;
+        isTalking = true;
+        chatBox.innerHTML = '';
+        inputEl.value = '';
+        inputEl.disabled = false;
+        btnSend.disabled = false;
+
+        inputArea.style.display = 'flex';
+        finishArea.style.display = 'none';
+
+        document.querySelectorAll('.role-btn').forEach(b => {
+            b.classList.add('locked');
+            b.classList.remove('active');
+        });
+        let currentBtn = roleSelect.querySelector(`.role-btn[data-key="${key}"]`);
+        if (currentBtn) {
+            currentBtn.classList.remove('locked');
+            currentBtn.classList.add('active');
+        }
+
+        refreshRoleButtons();
+        updatePhaseBanner();
+        setAgainButtonsState();
+        if (isTestPhase()) {
+            startTestTimer(TEST_ROLE_TIME_LIMIT_S);
+        }
+        playNextAI();
+    }
+
+    function playNextAI() {
+        if (isFinished) return;
+        let step = currentRoleData.script[scriptIndex];
+        if (!step) return;
+
+        addMessage('system', currentRoleData.avatar, step.ai, step.ai);
+
+        if (step.isEnd) {
+            isFinished = true;
+            isTalking = false;
+            sessionStats.endTime = Date.now();
+            stopTestTimer();
+
+            currentSession.status = '已完成';
+            currentSession.endTime = new Date().toLocaleString();
+            currentSession.stats = { ...sessionStats };
+            let idx = historySessions.findIndex(s => s.id === currentSession.id);
+            if(idx > -1) historySessions[idx] = currentSession;
+            else historySessions.push(currentSession);
+            saveHistory();
+
+            inputEl.disabled = true;
+            btnSend.disabled = true;
+            inputArea.style.display = 'none';
+            finishArea.style.display = 'block';
+            document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('locked'));
+
+            refreshRoleButtons();
+            updatePhaseBanner();
+            setAgainButtonsState();
+
+            setTimeout(() => { openSubmitModal(); }, 800);
+            return;
+        }
+
+        speak(step.ai);
+
+        currentQTime = Date.now();
+        currentQFirstActionTime = 0;
+        currentQEditCount = 0;
+        currentQRecordCount = 0;
+        currentQPasteCount = 0;
+        currentQSubtitleCount = 0;
+        recFirstSpeechTime = 0;
+        recEndTime = 0;
+
+        inputEl.focus();
+    }
+
+    function sendAnswer() {
+        if (isFinished || !isTalking) return;
+        let text = inputEl.value.trim();
+        if (!text) return;
+
+        let now = Date.now();
+        let totalT = (now - currentQTime) / 1000;
+        let firstAction = currentQFirstActionTime || (now - 500);
+
+        let thinkT = (firstAction - currentQTime) / 1000;
+        if (thinkT < 0) thinkT = 0;
+        let editT = (now - firstAction) / 1000;
+        if (editT < 0) editT = 0;
+
+        try {
+            sessionStats.qTimes.push(totalT.toFixed(1));
+            sessionStats.thinkTimes.push(thinkT.toFixed(1));
+            sessionStats.editTimes.push(editT.toFixed(1));
+            sessionStats.editCounts.push(currentQEditCount);
+            sessionStats.sentenceRecords.push(currentQRecordCount);
+            sessionStats.pasteCounts.push(currentQPasteCount);
+            if (sessionStats.subtitleCounts) {
+                sessionStats.subtitleCounts.push(typeof currentQSubtitleCount !== 'undefined' ? currentQSubtitleCount : 0);
+            }
+        } catch(e) {
+            console.error("保存数据时报错了:", e);
+        }
+
+        unlockAudio();
+        if ('speechSynthesis' in window) speechSynthesis.cancel();
+
+        addMessage('user', '🧑', text);
+        inputEl.value = '';
+
+        let currentStep = currentRoleData.script[scriptIndex];
+        if (currentStep.hint) {
+            addAnswerMsg(currentStep.hint, scriptIndex);
+        }
+
+        if (currentSession) {
+            currentSession.chatHistory.push({ speaker: '学生', text: text });
+            currentSession.stats = { ...sessionStats };
+            let idx = historySessions.findIndex(s => s.id === currentSession.id);
+            if(idx > -1) historySessions[idx] = currentSession;
+            else historySessions.push(currentSession);
+            saveHistory();
+        }
+
+        setTimeout(() => {
+            scriptIndex++;
+            playNextAI();
+        }, 1000);
+    }
+
+    function addMessage(type, avatar, text, speakRaw) {
+        let div = document.createElement('div');
+        div.className = 'msg ' + type;
+        let speakBtn = '';
+        if(speakRaw) {
+            let enc = encodeURIComponent(speakRaw);
+            speakBtn = `<button class="speak-btn" data-t="${enc}" onclick="speak(decodeURIComponent(this.dataset.t))">🔊</button>`;
+        }
+
+        let inner;
+        if (type === 'me') {
+            inner = `<div class="bubble">${text}</div><div class="avatar">${avatar}</div>`;
+        } else if (type === 'system') {
+            inner = `
+                <div class="avatar">${avatar}</div>
+                <div class="bubble" style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px;">
+                    <div style="display: flex; align-items: center; gap: 8px; width: 100%; justify-content: space-between;">
+                        <span style="font-size: 13px; color: #888;">请仔细听语音...</span>
+                        ${speakBtn}
+                    </div>
+                    <details style="width: 100%;" ontoggle="if(this.open) { currentQSubtitleCount++; }">
+                        <summary style="cursor: pointer; color: #1b4f8f; font-size: 13px; background: #e8f0fa; padding: 4px 10px; border-radius: 6px; display: inline-block; outline: none; user-select: none;">👁️ 听不清？点击看原文</summary>
+                        <div style="margin-top: 8px; font-size: 15px; color: #333; line-height: 1.5; padding: 8px; background: #f8fbff; border-radius: 6px;">
+                            ${text}
+                        </div>
+                    </details>
+                </div>
+            `;
+        } else {
+            inner = `<div class="avatar">${avatar}</div><div class="bubble">${text}</div>`;
+        }
+
+        div.innerHTML = inner;
+        chatBox.appendChild(div);
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        if (type === 'system' && currentSession) {
+            currentSession.chatHistory.push({ speaker: currentRoleData.name, text: text });
+            let idx = historySessions.findIndex(s => s.id === currentSession.id);
+            if(idx > -1) historySessions[idx] = currentSession;
+            else historySessions.push(currentSession);
+            saveHistory();
+        }
+    }
+
+    function addAnswerMsg(hint, qIndex) {
+        if (isTestPhase()) return; // 测试期不显示参考答案
+        let div = document.createElement('div');
+        div.className = 'msg answer';
+        div.innerHTML = `
+            <button class="btn-show-ans" onclick="logHintAndShow(this, ${qIndex});">💡 点击查看参考答案</button>
+            <div class="bubble">参考答案：<b>${hint}</b></div>
+        `;
+        chatBox.appendChild(div);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function logHintAndShow(btn, qIndex) {
+        btn.style.display = 'none';
+        btn.nextElementSibling.style.display = 'block';
+        if (currentSession) {
+            if (!currentSession.usedHints.includes(qIndex + 1)) {
+                currentSession.usedHints.push(qIndex + 1);
+                let idx = historySessions.findIndex(s => s.id === currentSession.id);
+                if(idx > -1) historySessions[idx] = currentSession;
+                else historySessions.push(currentSession);
+                saveHistory(); 
+            }
+        }
+    }
+
+    let recog = null;
+    let isRecording = false;
+    let keepStream = null; 
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    function updateMicUI(status) {
+        if (status === 'granted') { micStatus.className = 'mic-status granted'; micStatus.innerText = '🎙 已授权'; }
+        else if (status === 'denied') { micStatus.className = 'mic-status denied'; micStatus.innerText = '🎙 未授权'; }
+        else { micStatus.className = 'mic-status'; micStatus.innerText = '🎙 待授权'; }
+    }
+
+    function requestMicPermission() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { micStatus.innerText = '🎙 不支持'; return; }
+        if (keepStream && keepStream.active) { updateMicUI('granted'); if (!recog) initSpeechRecognition(); return; }
+        if (navigator.permissions && navigator.permissions.query) {
+            navigator.permissions.query({ name: 'microphone' }).then(function(permissionStatus) {
+                updateMicUI(permissionStatus.state);
+                startStream(); 
+            }).catch(() => { startStream(); });
+        } else { startStream(); }
+    }
+
+    function startStream() {
+        navigator.mediaDevices.getUserMedia({ audio: true })
+            .then(stream => { keepStream = stream; updateMicUI('granted'); initSpeechRecognition(); })
+            .catch(err => { updateMicUI('denied'); initSpeechRecognition(); });
+    }
+
+    function initSpeechRecognition() {
+        if (!SpeechRec || recog) return;
+        recog = new SpeechRec();
+        recog.lang = 'ru-RU'; 
+        recog.interimResults = true; 
+        recog.continuous = true; 
+        recog.maxAlternatives = 1;
+
+        recog.onstart = function() {
+            isRecording = true;
+            btnMic.classList.add('recording');
+            btnMic.innerText = '⏹';
+            inputEl.placeholder = "正在聆听...说完了请点 ⏹ 结束";
+            if ('speechSynthesis' in window) speechSynthesis.cancel();
+            
+            if (currentQFirstActionTime === 0) currentQFirstActionTime = Date.now();
+            
+            recordStartTime = Date.now();
+            recFirstSpeechTime = 0; 
+            
+            sessionStats.recordCount++; 
+            currentQRecordCount++; 
+        };
+        
+        recog.onresult = function(e) {
+            if (recFirstSpeechTime === 0) recFirstSpeechTime = Date.now();
+            let finalTranscript = '';
+            for (let i = e.resultIndex; i < e.results.length; ++i) {
+                if (e.results[i].isFinal) finalTranscript += e.results[i][0].transcript;
+            }
+            if (finalTranscript) inputEl.value = finalTranscript;
+        };
+        
+        recog.onend = function() {
+            isRecording = false;
+            btnMic.classList.remove('recording');
+            btnMic.innerText = '🎤';
+            inputEl.placeholder = "输入俄语或点击麦克风说话...";
+            inputEl.focus();
+            if (recordStartTime > 0) {
+                sessionStats.recordDuration += (Date.now() - recordStartTime) / 1000;
+                recEndTime = Date.now();
+            }
+        };
+        
+        recog.onerror = function(e) {
+            if (e.error === 'not-allowed') updateMicUI('denied');
+            if (e.error !== 'no-speech' && e.error !== 'aborted') alert("语音识别失败：" + e.error);
+            isRecording = false;
+            btnMic.classList.remove('recording');
+            btnMic.innerText = '🎤';
+            if (recordStartTime > 0) {
+                sessionStats.recordDuration += (Date.now() - recordStartTime) / 1000;
+                recEndTime = Date.now();
+            }
+        };
+    }
+
+    btnMic.onclick = () => {
+        if (isFinished || !isTalking) return;
+        unlockAudio();
+        if (!recog) return alert("当前环境不支持语音，请用文字输入。");
+        
+        if (currentQFirstActionTime === 0) currentQFirstActionTime = Date.now();
+
+        if (isRecording) {
+            recog.stop();
+        } else {
+            try {
+                if (!keepStream || !keepStream.active) {
+                    requestMicPermission();
+                    setTimeout(() => { try { recog.start(); } catch(e){} }, 300);
+                } else { recog.start(); }
+            } catch(e) {}
+        }
+    };
+
+    // ==========================================
+    // 弹窗与数据展示
+    // ==========================================
+    function openSubmitModal() {
+        if (!currentSession) {
+            alert("没有可提交的会话。");
+            return;
+        }
+        let text = buildYuketangText(currentSession);
+        document.getElementById('resultText').value = text;
+        document.getElementById('submitModal').style.display = 'flex';
+
+        let pending = historySessions.filter(s =>
+            (s.phase || 'train') === PHASE &&
+            !s.uploaded &&
+            s.stats &&
+            s.stats.thinkTimes &&
+            s.stats.thinkTimes.length > 0
+        ).length;
+        let statusText = `待备份会话：${pending} 个。请选择下方操作。`;
+        document.getElementById('submitStatusText').innerText = statusText;
+        document.getElementById('submitStatusText').style.color = "#1b4f8f";
+        setAgainButtonsState();
+    }
+
+    function copyYuketang() {
+        let text = document.getElementById('resultText').value;
+        navigator.clipboard.writeText(text).then(() => {
+            document.getElementById('submitStatusText').innerText = "✅ 已复制！请粘贴到雨课堂答题框提交。";
+            document.getElementById('submitStatusText').style.color = "#22a06b";
+        }).catch(err => {
+            alert("复制失败，请长按文本框手动全选复制。");
+        });
+    }
+
+    function downloadCSV() {
+        let csv = "TaskType,Phase,StudentName,DeviceID,SessionID,RoleName,DateTime,SessionStatus,SessionTotalTime_s,SessionTotalDelete,SessionTotalPaste,SessionTotalHelp,SessionRecordCount,SessionRecordDuration,SessionVisitCount,Turn,StudentText,ThinkTime_s,EditTime_s,DeleteCount,PasteCount,HelpCount,SilentPause_s,SpeechRate_WPM,ReRecordCount,WordCount,SubtitleViewCount\n";
+
+        let visitCount = getVisitCount();
+
+        historySessions.forEach(s => {
+            if (s.stats && s.stats.thinkTimes && s.stats.thinkTimes.length > 0) {
+                let sessionTime = ((s.stats.endTime || Date.now()) - s.stats.startTime) / 1000;
+                let sumDel = s.stats.editCounts.reduce((a,b)=>parseInt(a)+parseInt(b),0);
+                let sumPaste = s.stats.pasteCounts ? s.stats.pasteCounts.reduce((a,b)=>parseInt(a)+parseInt(b),0) : 0;
+                let totalHelp = s.usedHints ? s.usedHints.length : 0;
+                let studentMsgs = s.chatHistory.filter(m => m.speaker === '学生').map(m => m.text);
+                let devId = s.studentId || (s.studentName + '_unknown');
+                let sid = s.id;
+                let roleName = (s.roleName || '').replace(/"/g, '""');
+                let phase = s.phase || 'train';
+
+                for (let q = 0; q < s.stats.thinkTimes.length; q++) {
+                    let msg = studentMsgs[q] || "";
+                    let wordCount = msg.trim() ? msg.trim().split(/\s+/).length : 0;
+                    let isHelp = (s.usedHints && s.usedHints.includes(q+1)) ? "1" : "0";
+                    let subCount = (s.stats.subtitleCounts && s.stats.subtitleCounts[q]) || "0";
+
+                    let row = [
+                        "Fixed", phase, `"${s.studentName}"`, `"${devId}"`, `"${sid}"`, `"${roleName}"`,
+                        `"${s.startTime}"`, `"${s.status}"`,
+                        sessionTime.toFixed(1), sumDel, sumPaste, totalHelp,
+                        s.stats.recordCount, s.stats.recordDuration.toFixed(1), visitCount,
+                        q+1, `"${msg.replace(/"/g, '""')}"`,
+                        s.stats.thinkTimes[q] || "0", s.stats.editTimes[q] || "0", s.stats.editCounts[q] || "0",
+                        (s.stats.pasteCounts && s.stats.pasteCounts[q]) || "0", isHelp,
+                        (s.stats.silentPauses && s.stats.silentPauses[q]) || "0",
+                        (s.stats.speechRates && s.stats.speechRates[q]) || "0",
+                        s.stats.sentenceRecords[q] || "0", wordCount, subCount
+                    ].join(",");
+                    csv += row + "\n";
+                }
+            }
+        });
+        let blob = new Blob(["\ufeff" + csv], { type: 'text/csv;charset=utf-8' });
+        let a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+        a.download = `数据_FixedV1_${studentNameInput.value.trim() || '未知'}_${PHASE}.csv`; a.click();
+    }
+
+    function closeModal() { document.getElementById('submitModal').style.display = 'none'; }
+
+    inputEl.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') sendAnswer();
+    });
+    btnSend.onclick = sendAnswer;
+
+    window.addEventListener('pagehide', () => {
+        if (keepStream) keepStream.getTracks().forEach(t => t.stop());
+
+        if (currentSession && currentSession.status === '进行中') {
+            currentSession.status = '中途退出(关闭网页)';
+            currentSession.endTime = new Date().toLocaleString();
+            currentSession.stats = { ...sessionStats };
+            let idx = historySessions.findIndex(s => s.id === currentSession.id);
+            if (idx > -1) historySessions[idx] = currentSession;
+            else historySessions.push(currentSession);
+            saveHistory();
+        }
+
+        const pending = historySessions.filter(s =>
+            (s.phase || 'train') === PHASE &&
+            !s.uploaded &&
+            s.stats &&
+            s.stats.thinkTimes &&
+            s.stats.thinkTimes.length > 0
+        );
+        if (pending.length) {
+            const recent = pending.slice(-BEACON_MAX_SESSIONS);
+            sendBatchBeacon(recent);
+        }
+    });
+
+    setTimeout(() => {
+        const pending = historySessions.filter(s =>
+            (s.phase || 'train') === PHASE &&
+            !s.uploaded &&
+            s.stats &&
+            (s.retryCount || 0) < MAX_RETRY
+        );
+        if (pending.length >= 2) {
+            uploadSessionsInBatches(pending);
+        }
+    }, 3000);
+
+    if (navigator.permissions && navigator.permissions.query) {
+        navigator.permissions.query({ name: 'microphone' }).then(function(p) {
+            updateMicUI(p.state);
+            p.onchange = () => updateMicUI(p.state);
+        }).catch(()=>{});
+    }
+
+    initRoles();
+    refreshRoleButtons();
+    updatePhaseBanner();
+    setAgainButtonsState();
+</script>
+</body>
+</html>
