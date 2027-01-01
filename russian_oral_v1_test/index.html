@@ -151,7 +151,7 @@
     const TEST_MAX_ATTEMPTS_PER_ROLE = 2; // 测试期每个角色最多尝试 2 次（首次 + 再练 1 次）
     const TEST_ROLE_TIME_LIMIT_S = (function() {
         const v = parseInt(new URLSearchParams(location.search).get('limit'), 10);
-        return (v && v > 0) ? v : 480; // 默认 300 秒，可用 ?limit=480 覆盖
+        return (v && v > 0) ? v : 480; // 默认 480 秒，可用 ?limit=300 覆盖
     })();
 
     if (PHASE === 'test') {
@@ -329,11 +329,18 @@
         return '';
     }
 
+    function getCurrentStudentName() {
+        return (studentNameInput.value || '').trim();
+    }
+
     function getTestAttemptCount(roleKey) {
         if (!roleKey) return 0;
+        const stuName = getCurrentStudentName();
+        if (!stuName) return 0;
         let n = 0;
         historySessions.forEach(s => {
             if ((s.phase || 'train') !== 'test') return;
+            if ((s.studentName || '').trim() !== stuName) return; // 只统计当前学生
             const k = s.roleKey || getRoleKeyByRoleName(s.roleName);
             if (k === roleKey) n++;
         });
@@ -744,6 +751,11 @@
     let recFirstSpeechTime = 0;
     let recEndTime = 0;
 
+    // 新增：每题最后一次录音的起始时间、首次开口时间、录音时长
+    let currentQRecordStart = 0;
+    let currentQFirstSpeech = 0;
+    let currentQRecordDuration = 0;
+
     const chatBox = document.getElementById('chatContainer');
     const inputEl = document.getElementById('userInput');
     const btnSend = document.getElementById('btnSend');
@@ -753,6 +765,11 @@
     const finishArea = document.getElementById('finishArea');
     const studentNameInput = document.getElementById('studentName');
     const micStatus = document.getElementById('micStatus');
+
+    studentNameInput.addEventListener('input', function() {
+        refreshRoleButtons();
+        setAgainButtonsState();
+    });
 
     inputEl.addEventListener('keydown', function(e) {
         if (currentQFirstActionTime === 0) currentQFirstActionTime = Date.now();
@@ -967,6 +984,10 @@
             currentBtn.classList.add('active');
         }
 
+        currentQRecordStart = 0;
+        currentQFirstSpeech = 0;
+        currentQRecordDuration = 0;
+
         refreshRoleButtons();
         updatePhaseBanner();
         setAgainButtonsState();
@@ -1022,6 +1043,10 @@
         recFirstSpeechTime = 0;
         recEndTime = 0;
 
+        currentQRecordStart = 0;
+        currentQFirstSpeech = 0;
+        currentQRecordDuration = 0;
+
         inputEl.focus();
     }
 
@@ -1049,6 +1074,21 @@
             if (sessionStats.subtitleCounts) {
                 sessionStats.subtitleCounts.push(typeof currentQSubtitleCount !== 'undefined' ? currentQSubtitleCount : 0);
             }
+
+            // 起始无声停顿：首次开口 - 开始录音（仅最后一次录音）
+            let pauseVal = 0;
+            if (currentQFirstSpeech > 0 && currentQRecordStart > 0) {
+                pauseVal = Math.max(0, (currentQFirstSpeech - currentQRecordStart) / 1000);
+            }
+            sessionStats.silentPauses.push(pauseVal.toFixed(1));
+
+            // 语速 WPM：词数 / 录音时长(分钟)
+            let wpmVal = 0;
+            const wc = text.trim() ? text.trim().split(/\s+/).length : 0;
+            if (currentQRecordDuration > 0) {
+                wpmVal = Math.round((wc / (currentQRecordDuration / 60)) * 10) / 10;
+            }
+            sessionStats.speechRates.push(wpmVal.toFixed(1));
         } catch(e) {
             console.error("保存数据时报错了:", e);
         }
@@ -1198,12 +1238,18 @@
             recordStartTime = Date.now();
             recFirstSpeechTime = 0; 
             
+            // 本题最后一次录音的计时
+            currentQRecordStart = Date.now();
+            currentQFirstSpeech = 0;
+            currentQRecordDuration = 0;
+            
             sessionStats.recordCount++; 
             currentQRecordCount++; 
         };
         
         recog.onresult = function(e) {
             if (recFirstSpeechTime === 0) recFirstSpeechTime = Date.now();
+            if (currentQFirstSpeech === 0) currentQFirstSpeech = Date.now();
             let finalTranscript = '';
             for (let i = e.resultIndex; i < e.results.length; ++i) {
                 if (e.results[i].isFinal) finalTranscript += e.results[i][0].transcript;
@@ -1221,6 +1267,9 @@
                 sessionStats.recordDuration += (Date.now() - recordStartTime) / 1000;
                 recEndTime = Date.now();
             }
+            if (currentQRecordStart > 0) {
+                currentQRecordDuration = (Date.now() - currentQRecordStart) / 1000;
+            }
         };
         
         recog.onerror = function(e) {
@@ -1232,6 +1281,9 @@
             if (recordStartTime > 0) {
                 sessionStats.recordDuration += (Date.now() - recordStartTime) / 1000;
                 recEndTime = Date.now();
+            }
+            if (currentQRecordStart > 0) {
+                currentQRecordDuration = (Date.now() - currentQRecordStart) / 1000;
             }
         };
     }
@@ -1291,9 +1343,18 @@
     }
 
     function downloadCSV() {
-        let csv = "TaskType,Phase,StudentName,DeviceID,SessionID,RoleName,DateTime,SessionStatus,SessionTotalTime_s,SessionTotalDelete,SessionTotalPaste,SessionTotalHelp,SessionRecordCount,SessionRecordDuration,SessionVisitCount,Turn,StudentText,ThinkTime_s,EditTime_s,DeleteCount,PasteCount,HelpCount,SilentPause_s,SpeechRate_WPM,ReRecordCount,WordCount,SubtitleViewCount\n";
+        let csv = "TaskType,Phase,StudentName,DeviceID,SessionID,RoleName,DateTime,SessionStatus,SessionTotalTime_s,SessionTotalDelete,SessionTotalPaste,SessionTotalHelp,SessionRecordCount,SessionRecordDuration,SessionVisitCount,AttemptOrder,IsRetry,Turn,AiPrompt,StudentText,ThinkTime_s,EditTime_s,DeleteCount,PasteCount,HelpCount,SilentPause_s,SpeechRate_WPM,ReRecordCount,WordCount,SubtitleViewCount\n";
 
         let visitCount = getVisitCount();
+
+        // 同学生同阶段同角色按 id 排序，计算 AttemptOrder
+        let attemptMap = {};
+        let attemptCounter = {};
+        historySessions.slice().sort((a, b) => a.id - b.id).forEach(s => {
+            const key = (s.phase || 'train') + '|' + (s.studentName || '') + '|' + (s.roleName || '');
+            attemptCounter[key] = (attemptCounter[key] || 0) + 1;
+            attemptMap[s.id] = attemptCounter[key];
+        });
 
         historySessions.forEach(s => {
             if (s.stats && s.stats.thinkTimes && s.stats.thinkTimes.length > 0) {
@@ -1302,13 +1363,17 @@
                 let sumPaste = s.stats.pasteCounts ? s.stats.pasteCounts.reduce((a,b)=>parseInt(a)+parseInt(b),0) : 0;
                 let totalHelp = s.usedHints ? s.usedHints.length : 0;
                 let studentMsgs = s.chatHistory.filter(m => m.speaker === '学生').map(m => m.text);
+                let aiMsgs = s.chatHistory.filter(m => m.speaker !== '学生').map(m => m.text);
                 let devId = s.studentId || (s.studentName + '_unknown');
                 let sid = s.id;
                 let roleName = (s.roleName || '').replace(/"/g, '""');
                 let phase = s.phase || 'train';
+                let attemptOrder = attemptMap[s.id] || 1;
+                let isRetry = attemptOrder > 1 ? 1 : 0;
 
                 for (let q = 0; q < s.stats.thinkTimes.length; q++) {
                     let msg = studentMsgs[q] || "";
+                    let aiText = aiMsgs[q] || "";
                     let wordCount = msg.trim() ? msg.trim().split(/\s+/).length : 0;
                     let isHelp = (s.usedHints && s.usedHints.includes(q+1)) ? "1" : "0";
                     let subCount = (s.stats.subtitleCounts && s.stats.subtitleCounts[q]) || "0";
@@ -1318,7 +1383,8 @@
                         `"${s.startTime}"`, `"${s.status}"`,
                         sessionTime.toFixed(1), sumDel, sumPaste, totalHelp,
                         s.stats.recordCount, s.stats.recordDuration.toFixed(1), visitCount,
-                        q+1, `"${msg.replace(/"/g, '""')}"`,
+                        attemptOrder, isRetry,
+                        q+1, `"${aiText.replace(/"/g, '""')}"`, `"${msg.replace(/"/g, '""')}"`,
                         s.stats.thinkTimes[q] || "0", s.stats.editTimes[q] || "0", s.stats.editCounts[q] || "0",
                         (s.stats.pasteCounts && s.stats.pasteCounts[q]) || "0", isHelp,
                         (s.stats.silentPauses && s.stats.silentPauses[q]) || "0",
