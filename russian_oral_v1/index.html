@@ -138,6 +138,9 @@
     // 🚨 核心配置区：填入你的 Web3Forms 密钥
     const WEB3FORMS_ACCESS_KEY = "e82c0a65-f982-45a0-bb0c-de42f3da23e1";
 
+    // ========== 阶段标识 ==========
+    const PHASE = 'train';
+
     // ========== 常量配置 ==========
     const MAX_UPLOADED_KEEP = 100;   // 已上传会话保留条数
     const MAX_BATCH_SESSIONS = 5;    // 单次 Web3Forms 最多会话数
@@ -158,14 +161,15 @@
     }
 
     var DIALOGUES = {
-      "maria": { name: "👩 玛丽亚 (机场朋友)", avatar: "👩", script: [ /* 篇幅省略 */ ]  },
-      "ivan": { name: "伊万 (出租车司机)", avatar: "🚕", script: [ /* 篇幅省略 */ ] },
-      "anna": { name: "安娜 (宾馆前台)", avatar: "🏨", script: [ /* 篇幅省略 */ ] },
-      "lev": { name: "列夫 (邻客)", avatar: "👴", script: [ /* 篇幅省略 */ ] },
-      "maria_hotel": { name: "👩 玛丽亚 (宾馆电话)", avatar: "👩", script: [ /* 篇幅省略 */ ]  },
-      "lev_hotel": { name: "👴 列夫 (隔壁邻居)", avatar: "👴", script: [ /* 篇幅省略 */ ]  },
-      "lyova": { name: "🧑 廖瓦 (找箱子)", avatar: "🧑", script: [ /* 篇幅省略 */ ]  },
+      "maria": { name: "👩 玛丽亚 (机场朋友)", avatar: "👩", script: [] },
+      "ivan": { name: "伊万 (出租车司机)", avatar: "🚕", script: [] },
+      "anna": { name: "安娜 (宾馆前台)", avatar: "🏨", script: [] },
+      "lev": { name: "列夫 (邻客)", avatar: "👴", script: [] },
+      "maria_hotel": { name: "👩 玛丽亚 (宾馆电话)", avatar: "👩", script: [] },
+      "lev_hotel": { name: "👴 列夫 (隔壁邻居)", avatar: "👴", script: [] },
+      "lyova": { name: "🧑 廖瓦 (找箱子)", avatar: "🧑", script: [] }
     };
+
     DIALOGUES.maria.script = [
       { ai: "Привет! Я Мария. Ты Джон?", hint: "嗨！是的，我是约翰。很高兴认识你！(Привет! Да, я Джон. Очень приятно!)" },
       { ai: "Ты турист?", hint: "任选一句：1. Да, я турист. 2. Нет, я музыкант. 3. Я менеджер. 4. Я журналист. 5. Я студент. 6. Я доктор." },
@@ -183,6 +187,7 @@
       { ai: "Не за что! Это моя работа — помогать друзьям. Давай обменяемся визитками?", hint: "任选一句：1. Вот моя визитка. 2. Хочешь, обменяемся визитками? 3. Вот мой номер телефона." },
       { ai: "А это моя визитка! Теперь мы друзья! Ты очень добрый! Пока! Удачи в Москве!", hint: "任选一句道别：1. До свидания, Мария! Пока! 2. Счастливо! Береги себя! 3. Удачи! Будем на связи!", isEnd: true }
     ];
+
     DIALOGUES.ivan.script = [
       { ai: "Здравствуйте! Я таксист, меня зовут Иван Васильевич. Куда вам нужно ехать?", hint: "去《Космос》宾馆。(В гостиницу «Космос»)" },
       { ai: "Понятно. На улице снег, сейчас зима. Вам не холодно?", hint: "不冷，我是加拿大人。(Нет, не холодно. Я канадец.)" },
@@ -191,6 +196,7 @@
       { ai: "Отлично! Мы приехали. Дайте мне, пожалуйста, ваш телефон.", hint: "这是我的名片，电话是 8-915-45563237。(Вот моя визитка. Мой телефон: 8-915-45563237.)" },
       { ai: "Спасибо большое! До свидания!", isEnd: true }
     ];
+
     DIALOGUES.anna.script = [
       { ai: "Добро пожаловать в гостиницу «Космос»! Как вас зовут?", hint: "我叫约翰·戴森。(Меня зовут Джон Дейсон.)" },
       { ai: "Дайте мне, пожалуйста, ваш паспорт.", hint: "这是我的护照。(Вот мой паспорт.)" },
@@ -200,6 +206,7 @@
       { ai: "Ваш номер 54, на 20-м этаже. Скажите, когда завтрак?", hint: "早餐在早上 8 点，在楼下餐厅。(Завтрак в 8 часов утра в ресторане внизу.)" },
       { ai: "Приятного отдыха! До свидания!", isEnd: true }
     ];
+
     DIALOGUES.lev.script = [
       { ai: "Здравствуйте! Кажется, мы будем соседи!", hint: "您好！很高兴认识您。(Здравствуйте! Очень приятно.)" },
       { ai: "Простите, это ваша ручка?", hint: "不，不是我的笔。对不起。(Нет, это не моя ручка. Извините.)" },
@@ -208,6 +215,7 @@
       { ai: "Мои родители украинцы. Моя родина — Украина, а столица — Киев.", hint: "真有趣！谢谢您的分享。(Как интересно! Спасибо, что рассказали.)" },
       { ai: "Отдыхайте! До встречи!", isEnd: true }
     ];
+
     DIALOGUES.maria_hotel.script = [
       { ai: "Привет, Джон! Ты уже в гостинице?", hint: "嗨，约翰！你到宾馆了吗？\n参考回答：Да, я уже в гостинице «Космос».（是的，我已在«宇宙»宾馆。）" },
       { ai: "Какой у тебя номер?", hint: "你住几号房？\n参考回答：У меня номер пятьдесят четыре.（我住54号房。）" },
@@ -219,6 +227,7 @@
       { ai: "Что в мини-баре?", hint: "迷你吧里有什么？\n参考回答：Наверное, квас — русский напиток.（大概是格瓦斯——俄罗斯饮料。）" },
       { ai: "Отлично! Приятного отдыха, Джон! До свидания!", isEnd: true }
     ];
+
     DIALOGUES.lev_hotel.script = [
       { ai: "（敲门）Джон, вы тут?", hint: "（敲门声）约翰，在么？\n参考回答：Да, кто там?（是的，谁呀？）" },
       { ai: "Джон, это Лев Борисович, ваш сосед!", hint: "约翰，我是列夫·鲍里索维奇，您的邻居！\n参考回答：Здравствуйте, Лев Борисович! Как дела?（您好，列夫·鲍里索维奇！您好吗？）" },
@@ -231,6 +240,7 @@
       { ai: "Твой номер хороший, но дорогой. Когда завтрак?", hint: "你的房间不错但很贵。什么时候吃早饭？\n参考回答：Завтрак в 8. До свидания, Лёва!（早饭8点。再见，廖瓦！）" },
       { ai: "До свидания, Джон! Хорошего дня!", isEnd: true }
     ];
+
     DIALOGUES.lyova.script = [
       { ai: "Привет, Джон! Что случилось?", hint: "嗨，约翰！怎么了？\n参考回答：Привет, Лёва! У меня проблема: это не мой чемодан.（嗨，廖瓦！我有麻烦：这不是我的箱子。）" },
       { ai: "Как это? Чей же это чемодан?", hint: "怎么回事？那这是谁的箱子？\n参考回答：Не знаю! Мой чемодан большой, чёрный, удобный, а этот… не мой.（不知道！我的箱子又大又黑又好用，可……这个不是我的。）" },
@@ -246,14 +256,13 @@
     let historySessions = [];
     try { historySessions = JSON.parse(localStorage.getItem('russian_oral_history_v1')) || []; } catch(e) {}
 
-    // 兼容老数据：补 uploaded / retryCount
     historySessions.forEach(s => {
         if (typeof s.uploaded === 'undefined') s.uploaded = false;
         if (typeof s.retryCount === 'undefined') s.retryCount = 0;
+        if (typeof s.phase === 'undefined') s.phase = 'train';
         if (!s.studentId && s.studentName) s.studentId = s.studentName + '_unknown';
     });
 
-    // 上次未关闭的会话标记为中途退出
     let hasChanges = false;
     historySessions.forEach(s => {
         if(s.status === '进行中') {
@@ -297,6 +306,7 @@
     function buildSessionPacket(s) {
         return {
             sid: s.id,
+            phase: s.phase || 'train',
             uid: s.studentId || (s.studentName + '_unknown'),
             name: s.studentName,
             role: s.roleName,
@@ -327,8 +337,11 @@
         return new Promise((resolve) => {
             const batchId = 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
             const stuName = sessions[sessions.length - 1].studentName || '未知学生';
+            const phase = 'train';
+            const phaseLabel = '训练期';
             const payload = {
                 batch_id: batchId,
+                phase: phase,
                 device_id: DEVICE_ID,
                 student_name: stuName,
                 visit_count: getVisitCount(),
@@ -341,7 +354,7 @@
                 headers: { "Content-Type": "application/json", "Accept": "application/json" },
                 body: JSON.stringify({
                     access_key: WEB3FORMS_ACCESS_KEY,
-                    subject: `【固定剧本V1】${stuName} | ${sessions.length}个会话 | ${batchId}`,
+                    subject: `【固定剧本V1-${phaseLabel}】${stuName} | ${sessions.length}个会话 | ${batchId}`,
                     from_name: "俄语口语练习系统",
                     message: message
                 })
@@ -399,7 +412,13 @@
     }
 
     function backupAllToTeacher() {
-        const pending = historySessions.filter(s => !s.uploaded && s.stats && s.stats.thinkTimes && s.stats.thinkTimes.length > 0);
+        const pending = historySessions.filter(s =>
+            (s.phase || 'train') === PHASE &&
+            !s.uploaded &&
+            s.stats &&
+            s.stats.thinkTimes &&
+            s.stats.thinkTimes.length > 0
+        );
         if (!pending.length) {
             document.getElementById('submitStatusText').innerText = "📭 没有待备份的新会话。";
             document.getElementById('submitStatusText').style.color = "#666";
@@ -412,8 +431,11 @@
         if (!sessions || !sessions.length) return;
         const batchId = 'b_' + Date.now();
         const stuName = sessions[sessions.length - 1].studentName || '未知学生';
+        const phase = 'train';
+        const phaseLabel = '训练期';
         const payload = {
             batch_id: batchId,
+            phase: phase,
             device_id: DEVICE_ID,
             student_name: stuName,
             visit_count: getVisitCount(),
@@ -422,17 +444,18 @@
         const message = JSON.stringify(payload);
         const form = new FormData();
         form.append('access_key', WEB3FORMS_ACCESS_KEY);
-        form.append('subject', `【固定剧本V1-退出补传】${stuName} | ${sessions.length}个会话 | ${batchId}`);
+        form.append('subject', `【固定剧本V1-${phaseLabel}-退出补传】${stuName} | ${sessions.length}个会话 | ${batchId}`);
         form.append('from_name', '俄语口语练习系统');
         form.append('message', message);
         navigator.sendBeacon('https://api.web3forms.com/submit', form);
-        // 不标记 uploaded，下次打开页面若仍未上传会重试；教师端按 sid 去重
     }
 
     // ========== 雨课堂文本生成 ==========
     function buildRoleTrajectory(currentSession) {
         if (!currentSession) return '';
+        const currentPhase = currentSession.phase || 'train';
         const sameRole = historySessions.filter(s => {
+            if ((s.phase || 'train') !== currentPhase) return false;
             if (s.roleName !== currentSession.roleName) return false;
             if (s.studentId && currentSession.studentId) return s.studentId === currentSession.studentId;
             if (s.studentName && currentSession.studentName) return s.studentName === currentSession.studentName;
@@ -469,8 +492,10 @@
     function buildYuketangText(session) {
         if (!session) return '';
         let stuName = session.studentName || studentNameInput.value.trim() || '未知学生';
+        const phaseLabel = '训练期';
         let text = `=== 固定剧本训练数据V1 ===\n`;
         text += `姓名: ${stuName}\n`;
+        text += `阶段: ${phaseLabel}\n`;
         text += `设备ID: ${DEVICE_ID}\n`;
         text += `角色: ${session.roleName}\n`;
         text += `本次会话ID: ${session.id}\n`;
@@ -554,6 +579,11 @@
     let recordStartTime = 0;
     let recFirstSpeechTime = 0;
     let recEndTime = 0;
+
+    // 新增：每题最后一次录音的起始时间、首次开口时间、录音时长
+    let currentQRecordStart = 0;
+    let currentQFirstSpeech = 0;
+    let currentQRecordDuration = 0;
 
     const chatBox = document.getElementById('chatContainer');
     const inputEl = document.getElementById('userInput');
@@ -698,7 +728,6 @@
             return;
         }
 
-        // 保存上一个进行中的会话
         if (currentSession && currentSession.status === '进行中') {
             currentSession.status = '中途退出(切换角色)';
             currentSession.endTime = new Date().toLocaleString();
@@ -729,7 +758,8 @@
             usedHints: [],
             chatHistory: [],
             uploaded: false,
-            retryCount: 0
+            retryCount: 0,
+            phase: PHASE
         };
 
         currentRoleKey = key;
@@ -754,6 +784,10 @@
             currentBtn.classList.remove('locked');
             currentBtn.classList.add('active');
         }
+
+        currentQRecordStart = 0;
+        currentQFirstSpeech = 0;
+        currentQRecordDuration = 0;
 
         playNextAI();
     }
@@ -799,6 +833,10 @@
         recFirstSpeechTime = 0;
         recEndTime = 0;
 
+        currentQRecordStart = 0;
+        currentQFirstSpeech = 0;
+        currentQRecordDuration = 0;
+
         inputEl.focus();
     }
 
@@ -822,12 +860,25 @@
             sessionStats.editTimes.push(editT.toFixed(1));
             sessionStats.editCounts.push(currentQEditCount);
             sessionStats.sentenceRecords.push(currentQRecordCount);
-            // ✅ 修复：粘贴次数入数组
             sessionStats.pasteCounts.push(currentQPasteCount);
-            // 看原文次数
             if (sessionStats.subtitleCounts) {
                 sessionStats.subtitleCounts.push(typeof currentQSubtitleCount !== 'undefined' ? currentQSubtitleCount : 0);
             }
+
+            // 起始无声停顿：首次开口 - 开始录音（仅最后一次录音）
+            let pauseVal = 0;
+            if (currentQFirstSpeech > 0 && currentQRecordStart > 0) {
+                pauseVal = Math.max(0, (currentQFirstSpeech - currentQRecordStart) / 1000);
+            }
+            sessionStats.silentPauses.push(pauseVal.toFixed(1));
+
+            // 语速 WPM：词数 / 录音时长(分钟)
+            let wpmVal = 0;
+            const wc = text.trim() ? text.trim().split(/\s+/).length : 0;
+            if (currentQRecordDuration > 0) {
+                wpmVal = Math.round((wc / (currentQRecordDuration / 60)) * 10) / 10;
+            }
+            sessionStats.speechRates.push(wpmVal.toFixed(1));
         } catch(e) {
             console.error("保存数据时报错了:", e);
         }
@@ -975,6 +1026,10 @@
             
             recordStartTime = Date.now();
             recFirstSpeechTime = 0; 
+
+            currentQRecordStart = Date.now();
+            currentQFirstSpeech = 0;
+            currentQRecordDuration = 0;
             
             sessionStats.recordCount++; 
             currentQRecordCount++; 
@@ -982,6 +1037,7 @@
         
         recog.onresult = function(e) {
             if (recFirstSpeechTime === 0) recFirstSpeechTime = Date.now();
+            if (currentQFirstSpeech === 0) currentQFirstSpeech = Date.now();
             let finalTranscript = '';
             for (let i = e.resultIndex; i < e.results.length; ++i) {
                 if (e.results[i].isFinal) finalTranscript += e.results[i][0].transcript;
@@ -999,6 +1055,9 @@
                 sessionStats.recordDuration += (Date.now() - recordStartTime) / 1000;
                 recEndTime = Date.now();
             }
+            if (currentQRecordStart > 0) {
+                currentQRecordDuration = (Date.now() - currentQRecordStart) / 1000;
+            }
         };
         
         recog.onerror = function(e) {
@@ -1010,6 +1069,9 @@
             if (recordStartTime > 0) {
                 sessionStats.recordDuration += (Date.now() - recordStartTime) / 1000;
                 recEndTime = Date.now();
+            }
+            if (currentQRecordStart > 0) {
+                currentQRecordDuration = (Date.now() - currentQRecordStart) / 1000;
             }
         };
     }
@@ -1045,7 +1107,13 @@
         document.getElementById('resultText').value = text;
         document.getElementById('submitModal').style.display = 'flex';
 
-        let pending = historySessions.filter(s => !s.uploaded && s.stats && s.stats.thinkTimes && s.stats.thinkTimes.length > 0).length;
+        let pending = historySessions.filter(s =>
+            (s.phase || 'train') === PHASE &&
+            !s.uploaded &&
+            s.stats &&
+            s.stats.thinkTimes &&
+            s.stats.thinkTimes.length > 0
+        ).length;
         let statusText = `待备份会话：${pending} 个。请选择下方操作。`;
         document.getElementById('submitStatusText').innerText = statusText;
         document.getElementById('submitStatusText').style.color = "#1b4f8f";
@@ -1062,9 +1130,18 @@
     }
 
     function downloadCSV() {
-        let csv = "TaskType,StudentName,DeviceID,SessionID,RoleName,DateTime,SessionStatus,SessionTotalTime_s,SessionTotalDelete,SessionTotalPaste,SessionTotalHelp,SessionRecordCount,SessionRecordDuration,SessionVisitCount,Turn,StudentText,ThinkTime_s,EditTime_s,DeleteCount,PasteCount,HelpCount,SilentPause_s,SpeechRate_WPM,ReRecordCount,WordCount,SubtitleViewCount\n";
+        let csv = "TaskType,Phase,StudentName,DeviceID,SessionID,RoleName,DateTime,SessionStatus,SessionTotalTime_s,SessionTotalDelete,SessionTotalPaste,SessionTotalHelp,SessionRecordCount,SessionRecordDuration,SessionVisitCount,AttemptOrder,IsRetry,Turn,AiPrompt,StudentText,ThinkTime_s,EditTime_s,DeleteCount,PasteCount,HelpCount,SilentPause_s,SpeechRate_WPM,ReRecordCount,WordCount,SubtitleViewCount\n";
 
         let visitCount = getVisitCount();
+
+        // 同学生同角色按 id 排序，计算 AttemptOrder
+        let attemptMap = {};
+        let attemptCounter = {};
+        historySessions.slice().sort((a, b) => a.id - b.id).forEach(s => {
+            const key = (s.phase || 'train') + '|' + (s.studentName || '') + '|' + (s.roleName || '');
+            attemptCounter[key] = (attemptCounter[key] || 0) + 1;
+            attemptMap[s.id] = attemptCounter[key];
+        });
 
         historySessions.forEach(s => {
             if (s.stats && s.stats.thinkTimes && s.stats.thinkTimes.length > 0) {
@@ -1073,22 +1150,28 @@
                 let sumPaste = s.stats.pasteCounts ? s.stats.pasteCounts.reduce((a,b)=>parseInt(a)+parseInt(b),0) : 0;
                 let totalHelp = s.usedHints ? s.usedHints.length : 0;
                 let studentMsgs = s.chatHistory.filter(m => m.speaker === '学生').map(m => m.text);
+                let aiMsgs = s.chatHistory.filter(m => m.speaker !== '学生').map(m => m.text);
                 let devId = s.studentId || (s.studentName + '_unknown');
                 let sid = s.id;
                 let roleName = (s.roleName || '').replace(/"/g, '""');
+                let phase = s.phase || 'train';
+                let attemptOrder = attemptMap[s.id] || 1;
+                let isRetry = attemptOrder > 1 ? 1 : 0;
 
                 for (let q = 0; q < s.stats.thinkTimes.length; q++) {
                     let msg = studentMsgs[q] || "";
+                    let aiText = aiMsgs[q] || "";
                     let wordCount = msg.trim() ? msg.trim().split(/\s+/).length : 0;
                     let isHelp = (s.usedHints && s.usedHints.includes(q+1)) ? "1" : "0";
                     let subCount = (s.stats.subtitleCounts && s.stats.subtitleCounts[q]) || "0";
 
                     let row = [
-                        "Fixed", `"${s.studentName}"`, `"${devId}"`, `"${sid}"`, `"${roleName}"`,
+                        "Fixed", phase, `"${s.studentName}"`, `"${devId}"`, `"${sid}"`, `"${roleName}"`,
                         `"${s.startTime}"`, `"${s.status}"`,
                         sessionTime.toFixed(1), sumDel, sumPaste, totalHelp,
                         s.stats.recordCount, s.stats.recordDuration.toFixed(1), visitCount,
-                        q+1, `"${msg.replace(/"/g, '""')}"`,
+                        attemptOrder, isRetry,
+                        q+1, `"${aiText.replace(/"/g, '""')}"`, `"${msg.replace(/"/g, '""')}"`,
                         s.stats.thinkTimes[q] || "0", s.stats.editTimes[q] || "0", s.stats.editCounts[q] || "0",
                         (s.stats.pasteCounts && s.stats.pasteCounts[q]) || "0", isHelp,
                         (s.stats.silentPauses && s.stats.silentPauses[q]) || "0",
@@ -1101,7 +1184,7 @@
         });
         let blob = new Blob(["\ufeff" + csv], { type: 'text/csv;charset=utf-8' });
         let a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-        a.download = `数据_FixedV1_${studentNameInput.value.trim() || '未知'}.csv`; a.click();
+        a.download = `数据_FixedV1_${studentNameInput.value.trim() || '未知'}_train.csv`; a.click();
     }
 
     function closeModal() { document.getElementById('submitModal').style.display = 'none'; }
@@ -1115,7 +1198,6 @@
     window.addEventListener('pagehide', () => {
         if (keepStream) keepStream.getTracks().forEach(t => t.stop());
 
-        // 进行中的会话标记为中途退出
         if (currentSession && currentSession.status === '进行中') {
             currentSession.status = '中途退出(关闭网页)';
             currentSession.endTime = new Date().toLocaleString();
@@ -1126,8 +1208,13 @@
             saveHistory();
         }
 
-        // 补传未上传会话（最多 BEACON_MAX_SESSIONS 个）
-        const pending = historySessions.filter(s => !s.uploaded && s.stats && s.stats.thinkTimes && s.stats.thinkTimes.length > 0);
+        const pending = historySessions.filter(s =>
+            (s.phase || 'train') === PHASE &&
+            !s.uploaded &&
+            s.stats &&
+            s.stats.thinkTimes &&
+            s.stats.thinkTimes.length > 0
+        );
         if (pending.length) {
             const recent = pending.slice(-BEACON_MAX_SESSIONS);
             sendBatchBeacon(recent);
@@ -1136,7 +1223,12 @@
 
     // ========== 页面加载补传（3秒后） ==========
     setTimeout(() => {
-        const pending = historySessions.filter(s => !s.uploaded && s.stats && (s.retryCount || 0) < MAX_RETRY);
+        const pending = historySessions.filter(s =>
+            (s.phase || 'train') === PHASE &&
+            !s.uploaded &&
+            s.stats &&
+            (s.retryCount || 0) < MAX_RETRY
+        );
         if (pending.length >= 2) {
             uploadSessionsInBatches(pending);
         }
